@@ -7,18 +7,29 @@ import { pathToFileURL } from 'node:url';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const documentation = /^(?:README(?:\.en)?\.md|\.readme-assets\/[^/]+\.(?:png|svg)|docs\/.+\.md)$/;
 
-export function docsOnly({ GITHUB_EVENT_NAME, PR_BASE, PR_HEAD }, run = git) {
-  if (GITHUB_EVENT_NAME !== 'pull_request' || !PR_BASE || !PR_HEAD) return false;
+// Restrict the CI path to this workflow, its selector, tests and operating guide.
+const ciFiles = new Set([
+  '.github/workflows/verify.yml',
+  '.github/scripts/verify-scope.mjs',
+  '.github/scripts/verify-scope.test.mjs',
+  'docs/workflow-operations.md',
+]);
+
+export function verificationMode({ GITHUB_EVENT_NAME, PR_BASE, PR_HEAD }, run = git) {
+  if (GITHUB_EVENT_NAME !== 'pull_request' || !PR_BASE || !PR_HEAD) return 'full';
   try {
     // Compare the exact merge tree being tested, including every file. Keep
     // both sides of renames so moving code into docs still runs the suite.
     const parents = run('show', '-s', '--format=%P', 'HEAD').trim();
-    if (parents !== PR_BASE + ' ' + PR_HEAD) return false;
+    if (parents !== PR_BASE + ' ' + PR_HEAD) return 'full';
     const paths = run('diff', '--name-only', '--no-renames', '-z', PR_BASE, 'HEAD', '--')
       .split('\0').filter(Boolean);
-    return paths.length > 0 && paths.every(path => documentation.test(path));
+    if (!paths.length) return 'full';
+    if (paths.every(path => documentation.test(path))) return 'docs';
+    if (paths.every(path => ciFiles.has(path))) return 'ci';
+    return 'full';
   } catch {
-    return false;
+    return 'full';
   }
 }
 
@@ -45,7 +56,10 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   for (const name of ['README.md', 'README.en.md']) {
     checkReadme(name, readFileSync(name, 'utf8'), tracked);
   }
-  const light = docsOnly(process.env);
-  console.log(light ? 'Docs-only PR. Checking planner examples.' : 'Full verification selected.');
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'docs_only=' + light + '\n');
+  const mode = verificationMode(process.env);
+  console.log('Windows verification mode: ' + mode);
+  if (process.env.GITHUB_OUTPUT) {
+    const fast = mode === 'docs' || mode === 'ci';
+    appendFileSync(process.env.GITHUB_OUTPUT, 'mode=' + mode + '\nfast=' + fast + '\n');
+  }
 }

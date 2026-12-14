@@ -67,6 +67,7 @@ node payload/pi-dispatch/scripts/change-impact.mjs C:/work/project
 [当前 Windows 工作流](https://github.com/Yuzu482/YHWH/blob/main/.github/workflows/verify.yml)保留了受保护分支要求的 `windows` 检查。面向 `main` 的草稿 PR 等到准备好审查时才启动 Windows 任务。普通 PR 在创建、重新打开或更新提交时验证。
 
 - 只改根目录的 `README.md`、`README.en.md`、`.readme-assets/` 下的 PNG 或 SVG，以及 `docs/` 下的 Markdown 时，检查双语导航、仓库内链接、配图和离线规划器示例。PR 仍会报告检查结果。
+- 仅维护 `.github/workflows/verify.yml` 及其 `verify-scope` 脚本、测试和本页说明时，执行快速检查，验证触发范围、分流逻辑和规划器示例，并用固定版本的 actionlint 检查工作流。
 - 混合改动、其他文件或无法确认差异时，Windows 2025 运行完整 PR 回归、内存测试、预览打包和安装检查。预览使用隔离的 Git 仓库。
 - 合并到 `main` 后，仅当推送涉及工作流所列的发布清单、打包、安装、依赖或许可文件时才自动重建。离线页面生成器 `install/Sync-ScopePlanner.mjs` 除外。若当前主分支还需要完整验证包，可在 Actions 的 **Verify portable workflow** 中选择 **Run workflow**，以 `main` 运行。验证包作为工作流产物保留 7 天，发布到 Releases 仍需另行操作。
 
@@ -171,6 +172,7 @@ Preserve the original directory status and change fingerprints first. After a pa
 The [current Windows workflow](https://github.com/Yuzu482/YHWH/blob/main/.github/workflows/verify.yml) keeps the required `windows` check for the protected branch. Draft PRs targeting `main` defer the Windows job until ready for review. Other PRs targeting `main` run on opening, reopening and updates to the head commit.
 
 - PRs limited to the root `README.md` and `README.en.md`, PNG or SVG files directly under `.readme-assets/`, and Markdown under `docs/` check language navigation, repository links, images and offline planner examples. The PR still receives a check result.
+- PRs limited to `.github/workflows/verify.yml`, its `verify-scope` script, its tests and this guide run a short check of trigger patterns, selection logic and planner examples, plus a pinned actionlint build.
 - Mixed changes, other files and uncertain diffs run the full PR regression suite, memory tests, preview build and installation checks on Windows 2025. The preview uses an isolated Git repository.
 - After merge, pushes to `main` automatically rebuild only for the listed release manifest, build, installer, dependency or license inputs. The offline page generator `install/Sync-ScopePlanner.mjs` is excluded. For a full build of the current main branch on demand, select **Run workflow** on **Verify portable workflow** in Actions and choose `main`. The verified bundle is retained as a workflow artifact for seven days. Publishing a GitHub release is a separate step.
 
