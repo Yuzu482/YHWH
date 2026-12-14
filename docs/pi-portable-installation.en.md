@@ -49,6 +49,8 @@ You can also run `.\Install.cmd -ConfigFile .\install.config.json`. This entry s
 
 When WSL is enabled, the installer first checks for Windows `tar.exe` and Ubuntu tools including Bash, tar, gzip and sha256sum. It packs the 49 files currently in the [manifest](../install/wsl-payload.json) into one compressed archive and streams it to a single `wsl.exe` process through standard input. No Windows drive mount is needed. Distribution checks and termination after setup run separately.
 
+If a source path contains non-ASCII characters, the installer copies the inputs into a temporary directory so that `tar.exe` receives only ASCII file names. It removes the copies after packing, including on errors.
+
 The receiver checks the length and SHA-256 of the archive in a private temporary directory, extracts it once, then checks the file count, file types and each file's SHA-256. Only then does it run `provision-wsl.sh`. It removes the temporary directory on success or error. A transfer failure does not roll back earlier Windows setup steps.
 
 From a source checkout, run `python install/Test-WslPayload.py` with PowerShell 7 and tar to test the transport without starting WSL. The Linux tests also exercise the receiver and cleanup with an inert stand-in for the installer.

@@ -1009,7 +1009,7 @@ export function createGatewayRuntime(options) {
       }
       if(error.modelExecutionStarted===false && ['HANDOFF_BUDGET_EXCEEDED','HANDOFF_BUDGET_UNMEASURED','HANDOFF_BUDGET_INVALID'].includes(error.code)){
         phaseTimings={...phaseTimings,handoffContext:{budget:error.budget}};
-        error.nextAction=error.code==='HANDOFF_BUDGET_EXCEEDED'?'split-task-preserve-required-evidence':'check-host-budget';
+        error.nextAction=error.code==='HANDOFF_BUDGET_EXCEEDED'?'split-work-preserve-required-evidence':'check-host-budget';
       }
       error.timings=timings;error.phaseTimings=phaseTimings;
       let failureAnchor=null, failureProfile; try { failureAnchor=task?.handoff?.version===2?runAnchor(task.handoff):runAnchor({runGoal:task?.objective,runAcceptance:task?.acceptance}); } catch {}

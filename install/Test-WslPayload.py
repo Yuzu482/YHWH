@@ -37,6 +37,12 @@ function Send-WslPayloadStream($StartInfo,$Archive) {
   & $send $StartInfo $Archive
 }
 $files = Get-WslPayloadFiles -PackageRoot $env:TEST_PACKAGE -PluginRoot $env:TEST_PLUGIN
+if ($env:TEST_PACK_FAIL -eq '1') {
+  function Write-WslPayloadArchive($Stage) {
+    if (!$Stage -or !$Stage.Exists) { throw 'Expected a staging directory for Unicode paths' }
+    throw 'Simulated pack failure'
+  }
+}
 Invoke-WslProvisioning -Files $files -WslExe $env:TEST_PYTHON -TarExe $env:TEST_TAR -Distro 'YHWH Test Distro'
 '''
 
@@ -67,13 +73,15 @@ class TransferTests(unittest.TestCase):
         (self.plugin / 'scripts/binary.dat').write_bytes(bytes(range(256)) * 257 + b'\x00\r\n')
         self.marker = self.temp / 'ran'
 
-    def send(self, package=None, plugin=None, exit_code=0, expect_error=None):
+    def send(self, package=None, plugin=None, exit_code=0, expect_error=None, pack_fail=False):
         env = dict(os.environ, TEST_INSTALL=str(HERE), TEST_PACKAGE=str(package or self.package),
                    TEST_PLUGIN=str(plugin or self.plugin), TEST_TAR=TAR, TEST_PYTHON=sys.executable,
-                   TEST_SELF=str(Path(__file__).resolve()), TEST_OUTPUT=str(self.temp), TEST_EXIT=str(exit_code))
+                   TEST_SELF=str(Path(__file__).resolve()), TEST_OUTPUT=str(self.temp), TEST_EXIT=str(exit_code),
+                   TEMP=str(self.temp), TMP=str(self.temp), TMPDIR=str(self.temp), TEST_PACK_FAIL=str(int(pack_fail)))
         result = subprocess.run([PWSH, '-NoProfile', '-NonInteractive', '-Command', HOST],
                                 env=env, capture_output=True, timeout=40)
         output = (result.stdout + result.stderr).decode('utf8', errors='replace')
+        self.assertEqual(list(self.temp.glob('yhwh-wsl-*')), [], 'host staging directory not cleaned')
         path = self.temp / 'args.json'
         if expect_error:
             self.assertNotEqual(result.returncode, 0, output)
@@ -120,6 +128,12 @@ class TransferTests(unittest.TestCase):
         self.assertLess(installer.index('if ($PlanOnly)'), installer.index('Get-WslPayloadFiles'))
         self.assertLess(installer.index('Invoke-WslProvisioning '), installer.index('--terminate'))
 
+    def test_direct_package_inputs(self):
+        # CI checks out to an ASCII-only path. Exercise the direct -C path too.
+        _, _, files = self.send(REPO, REPO / 'payload/pi-dispatch')
+        self.assertEqual(len(files), 49)
+        self.assertEqual(files['audit-log.js'], (REPO / 'payload/pi-dispatch/extensions/audit-log.js').read_bytes())
+
     def test_invalid_inputs_stop_before_transfer(self):
         for bad, error in [('scripts/provision-wsl.sh','Duplicate WSL payload name'),
                            ('../scripts/binary.dat','Invalid WSL payload path'),
@@ -127,6 +141,9 @@ class TransferTests(unittest.TestCase):
             with self.subTest(path=bad):
                 self.manifest.write_text(json.dumps(dict(self.inputs, plugin=[bad])))
                 self.send(expect_error=error)
+
+    def test_packing_failure_cleans_unicode_stage_before_transfer(self):
+        self.send(pack_fail=True, expect_error='Simulated pack failure')
 
     def test_nonzero_child_is_a_failed_install(self):
         self.send(exit_code=27, expect_error='exit 27')

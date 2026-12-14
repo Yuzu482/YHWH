@@ -157,7 +157,7 @@ test('MCP reports budget exhaustion and a split action without attempting a mode
   assert.equal(response.code,'HANDOFF_BUDGET_EXCEEDED');
   assert.equal(response.status,'blocked');
   assert.equal(response.modelExecutionStarted,false);
-  assert.equal(response.nextAction,'split-task-preserve-required-evidence');
+  assert.equal(response.nextAction,'split-work-preserve-required-evidence');
   assert.ok(response.phaseTimings.handoffContext.budget.overBy>0);
   assert.doesNotMatch(JSON.stringify(response.phaseTimings),/current user request|Private synthetic/);
 });

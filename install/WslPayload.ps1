@@ -45,38 +45,21 @@ function Invoke-WslProvisioning {
     [Parameter(Mandatory)][string]$WslExe,
     [Parameter(Mandatory)][string]$TarExe
   )
-  # Windows ships bsdtar. Use absolute -C groups so no staging tree, host
-  # paths or mounted Windows drives are needed on the Linux side.
-  $tar = [Diagnostics.ProcessStartInfo]::new($TarExe)
-  $tar.UseShellExecute = $false
-  $tar.RedirectStandardOutput = $true
-  [void]$tar.Environment.Remove('TAR_OPTIONS')
-  [void]$tar.Environment.Remove('GZIP')
-  $tar.Environment['COPYFILE_DISABLE'] = '1'
-  foreach ($arg in @('-czf','-','--format','ustar','--no-recursion')) { $tar.ArgumentList.Add($arg) }
-  $checks = [Collections.Generic.List[string]]::new()
-  $directory = $null
-  foreach ($name in $Files.Keys) {
-    $path = $Files[$name]
-    $parent = [IO.Path]::GetDirectoryName($path)
-    if ($parent -cne $directory) {
-      $tar.ArgumentList.Add('-C')
-      $tar.ArgumentList.Add($parent)
-      $directory = $parent
-    }
-    $tar.ArgumentList.Add($name)
-    $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
-    $checks.Add("${hash}:$name")
-  }
-
   $archive = [IO.MemoryStream]::new()
+  $checks = [Collections.Generic.List[string]]::new()
   try {
-    $packer = [Diagnostics.Process]::Start($tar)
+    # Some Windows tar.exe builds lose Unicode paths in -C arguments.
+    # .NET sets WorkingDirectory via CreateProcessW, even for a Unicode TEMP.
+    $stage = $null
     try {
-      $packer.StandardOutput.BaseStream.CopyTo($archive)
-      $packer.WaitForExit()
-      if ($packer.ExitCode -ne 0 -or !$archive.Length) { throw 'Could not build WSL payload.' }
-    } finally { $packer.Dispose() }
+      if (@($Files.Values) -match '[^\x00-\x7f]') {
+        $temp = Join-Path ([IO.Path]::GetTempPath()) ('yhwh-wsl-' + [guid]::NewGuid().ToString('N'))
+        $stage = New-Item -ItemType Directory -Path $temp -ErrorAction Stop
+      }
+      Write-WslPayloadArchive -TarExe $TarExe -Files $Files -Stage $stage -Checks $checks -Archive $archive
+    } finally {
+      if ($stage) { $stage.Delete($true) }
+    }
 
     $archive.Position = 0
     $digest = (Get-FileHash -InputStream $archive -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
@@ -92,6 +75,40 @@ function Invoke-WslProvisioning {
     foreach ($check in $checks) { $start.ArgumentList.Add($check) }
     Send-WslPayloadStream $start $archive
   } finally { $archive.Dispose() }
+}
+
+function Write-WslPayloadArchive($TarExe, $Files, $stage, $checks, $archive) {
+  $tar = [Diagnostics.ProcessStartInfo]::new($TarExe)
+  $tar.UseShellExecute = $false
+  $tar.RedirectStandardOutput = $true
+  [void]$tar.Environment.Remove('TAR_OPTIONS')
+  [void]$tar.Environment.Remove('GZIP')
+  $tar.Environment['COPYFILE_DISABLE'] = '1'
+  foreach ($arg in @('-czf','-','--format','ustar','--no-recursion')) { $tar.ArgumentList.Add($arg) }
+  if ($stage) { $tar.WorkingDirectory = $stage.FullName }
+  $directory = $null
+  foreach ($name in $Files.Keys) {
+    $path = $Files[$name]
+    $parent = [IO.Path]::GetDirectoryName($path)
+    if ($stage) {
+      # Copy bytes without inheriting read-only attributes from installation media.
+      [IO.File]::WriteAllBytes((Join-Path $stage.FullName $name), [IO.File]::ReadAllBytes($path))
+    } elseif ($parent -cne $directory) {
+      $tar.ArgumentList.Add('-C')
+      $tar.ArgumentList.Add($parent)
+      $directory = $parent
+    }
+    $tar.ArgumentList.Add($name)
+    $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+    $checks.Add("${hash}:$name")
+  }
+
+  $packer = [Diagnostics.Process]::Start($tar)
+  try {
+    $packer.StandardOutput.BaseStream.CopyTo($archive)
+    $packer.WaitForExit()
+    if ($packer.ExitCode -ne 0 -or !$archive.Length) { throw 'Could not build WSL payload.' }
+  } finally { $packer.Dispose() }
 }
 
 function Send-WslPayloadStream([Diagnostics.ProcessStartInfo]$StartInfo, [IO.Stream]$Archive) {
