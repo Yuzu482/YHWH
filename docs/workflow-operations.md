@@ -64,7 +64,13 @@ node payload/pi-dispatch/scripts/change-impact.mjs C:/work/project
 
 ### 持续集成与证据
 
-`.github/workflows/verify.yml` 定义 Windows 2022 上的锁定依赖安装、Node/堆内存测试、安装器与凭据夹具、目录/许可检查、打包及空目标安装计划。Actions 固定到已核对的提交，只授予仓库读取权限，不需要模型凭据，不自动上传附件或发布。检查只有在 GitHub 实际运行成功后才算 CI 证据。空目录计划不等于安装 Windows/WSL、真实登录或重启测试。
+[当前 Windows 工作流](https://github.com/Yuzu482/YHWH/blob/main/.github/workflows/verify.yml)保留了受保护分支要求的 `windows` 检查。面向 `main` 的草稿 PR 等到准备好审查时才启动 Windows 任务。普通 PR 在创建、重新打开或更新提交时验证。
+
+- 只改根目录的 `README.md`、`README.en.md`、`.readme-assets/` 下的 PNG 或 SVG，以及 `docs/` 下的 Markdown 时，检查双语导航、仓库内链接、配图和离线规划器示例。PR 仍会报告检查结果。
+- 混合改动、其他文件或无法确认差异时，Windows 2025 运行完整 PR 回归、内存测试、预览打包和安装检查。预览使用隔离的 Git 仓库。
+- 合并到 `main` 后，仅当推送涉及工作流所列的发布清单、打包、安装、依赖或许可文件时才自动重建。离线页面生成器 `install/Sync-ScopePlanner.mjs` 除外。若当前主分支还需要完整验证包，可在 Actions 的 **Verify portable workflow** 中选择 **Run workflow**，以 `main` 运行。验证包作为工作流产物保留 7 天，发布到 Releases 仍需另行操作。
+
+工作流只申请仓库读取权限，不需要模型凭据。检查只有在 GitHub 实际运行成功后才算 CI 证据。空目录计划不能验证真实 WSL 安装、真实登录或重启。
 
 本地开发打包可用 `./Build-Release.ps1 -SkipTests -OutputDirectory .test/development-build`，避免覆盖 `release/` 已有附件；`-SkipTests` 只适用于同一源码已完成 Node/内存验证的情况，其余打包检查仍执行。实际结果记录在仓库 `VERIFICATION.md`。
 
@@ -162,6 +168,12 @@ Preserve the original directory status and change fingerprints first. After a pa
 
 ### CI and evidence
 
-`.github/workflows/verify.yml` defines locked dependencies, Node/heap tests, installer and credential fixtures, catalog/license checks, packaging and an empty-target installation plan on Windows 2022. Actions are pinned to verified commits with repository read permission only; no model credentials, asset uploads or publication are configured. Only a successful actual GitHub run is CI evidence. An empty-directory plan is not Windows/WSL installation, live login or reboot testing.
+The [current Windows workflow](https://github.com/Yuzu482/YHWH/blob/main/.github/workflows/verify.yml) keeps the required `windows` check for the protected branch. Draft PRs targeting `main` defer the Windows job until ready for review. Other PRs targeting `main` run on opening, reopening and updates to the head commit.
+
+- PRs limited to the root `README.md` and `README.en.md`, PNG or SVG files directly under `.readme-assets/`, and Markdown under `docs/` check language navigation, repository links, images and offline planner examples. The PR still receives a check result.
+- Mixed changes, other files and uncertain diffs run the full PR regression suite, memory tests, preview build and installation checks on Windows 2025. The preview uses an isolated Git repository.
+- After merge, pushes to `main` automatically rebuild only for the listed release manifest, build, installer, dependency or license inputs. The offline page generator `install/Sync-ScopePlanner.mjs` is excluded. For a full build of the current main branch on demand, select **Run workflow** on **Verify portable workflow** in Actions and choose `main`. The verified bundle is retained as a workflow artifact for seven days. Publishing a GitHub release is a separate step.
+
+The workflow requests read-only repository access and requires no model credentials. Only successful GitHub runs count as CI evidence. An empty-target plan cannot verify a real WSL installation, live sign-in or reboot.
 
 For development packaging, use `./Build-Release.ps1 -SkipTests -OutputDirectory .test/development-build` to preserve existing `release/` assets. `-SkipTests` requires prior Node/heap validation of the same sources; other package checks still run. Actual outcomes are recorded in repository `VERIFICATION.md`.
