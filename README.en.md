@@ -6,12 +6,16 @@ YHWH helps coding agents share a repository. The primary agent assigns files, co
 
 ## ![](.readme-assets/planner.svg) Which tasks can edit code together?
 
-Download the [offline planner](docs/scope-planner.html) and open it in a browser. One HTML file, no API key. Use the download button in the GitHub file view. The v0.15.3 installer predates this tool.
+Download the [offline planner](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html) and open it in a browser. One HTML file, no API key. The v0.15.3 installer predates this tool. [15-second demo and bilingual kit](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [Source](docs/scope-planner.html)
 
-<a href="docs/scope-planner.html"><picture>
-  <source media="(max-width: 600px)" srcset=".readme-assets/planner-mobile-en.png">
-  <img src=".readme-assets/planner-en.png" alt="The planner puts API, Web and Docs in the first batch. Types waits because the API directory includes types.ts." width="1124">
-</picture></a>
+<p>
+  <a href="https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1">
+    <picture>
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/Yuzu482/YHWH/main/.readme-assets/planner-mobile-en.png">
+      <img src=".readme-assets/planner-en.png" alt="The planner puts API, Web and Docs in the first batch. Types waits because the API directory includes types.ts." width="1124">
+    </picture>
+  </a>
+</p>
 
 API covers `src/api/**`, which includes the `types.ts` file that Types needs to edit. The two tasks take turns. If API only edits routes, click **Try limiting API to routes.ts** to put all four tasks in one batch.
 

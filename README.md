@@ -6,12 +6,16 @@ YHWH 帮助多个编码代理在同一仓库分工。主代理划定写入范围
 
 ## ![](.readme-assets/planner.svg) 哪些任务可以同时改代码？
 
-下载并打开[离线规划器](docs/scope-planner.html)。一个 HTML 文件，无需密钥。GitHub 文件页右上角可下载，v0.15.3 安装包未包含此工具。
+下载并打开[离线规划器](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html)。一个 HTML 文件，无需密钥。v0.15.3 安装包未包含此工具。[15 秒演示与双语试用包](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [源文件](docs/scope-planner.html)
 
-<a href="docs/scope-planner.html"><picture>
-  <source media="(max-width: 600px)" srcset=".readme-assets/planner-mobile-zh.png">
-  <img src=".readme-assets/planner-zh.png" alt="规划器示例。API、Web、Docs 在第一批，Types 在第二批，因为 API 的目录范围包含 types.ts。" width="1124">
-</picture></a>
+<p>
+  <a href="https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1">
+    <picture>
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/Yuzu482/YHWH/main/.readme-assets/planner-mobile-zh.png">
+      <img src=".readme-assets/planner-zh.png" alt="规划器示例。API、Web、Docs 在第一批，Types 在第二批，因为 API 的目录范围包含 types.ts。" width="1124">
+    </picture>
+  </a>
+</p>
 
 API 负责 `src/api/**`，其中包含 Types 要改的 `types.ts`，两者需要分批。如果 API 只改路由，点 **试试把 API 缩小到 routes.ts**，四项任务就能排进同一批。
 
