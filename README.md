@@ -2,11 +2,13 @@
 
 [![简体中文](.readme-assets/zh.svg)](README.md) [![English](.readme-assets/en.svg)](README.en.md) [![Apache 2.0 许可证](.readme-assets/license.svg)](LICENSE) [![发布版本](.readme-assets/releases.svg)](https://github.com/Yuzu482/YHWH/releases)
 
-YHWH 帮助多个编码代理在同一仓库分工。主代理划定写入范围、安排交接，最后验收代码。可直接使用 [Codex 原生工作流](docs/native-codex-workflow.md)，也可接入 [Pi 网关](docs/pi-portable-installation.md)管理模型路由、写入锁和审查记录。
+YHWH 让几个编码代理在同一个仓库里各干各的活，互不踩脚。由一个主代理来分配：谁改哪些文件、什么时候交接，最后由它把关验收。
+
+有两种用法：直接在 Codex 里使用[原生工作流](docs/native-codex-workflow.md)；或者加装 [Pi 网关](docs/pi-portable-installation.md)，额外获得模型路由、写入锁和审查记录。
 
 ## ![](.readme-assets/planner.svg) 哪些任务可以同时改代码？
 
-下载并打开[离线规划器](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html)。一个 HTML 文件，无需密钥。v0.15.3 安装包未包含此工具。[15 秒演示与双语试用包](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [源文件](docs/scope-planner.html)
+下载[离线规划器](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html)，用浏览器打开就能用。它只是一个 HTML 文件，不需要任何密钥。目前它是单独发布的预览版，v0.15.3 安装包里还没有。[15 秒演示与双语试用包](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [源文件](docs/scope-planner.html)
 
 <p>
   <a href="https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1">
@@ -17,39 +19,39 @@ YHWH 帮助多个编码代理在同一仓库分工。主代理划定写入范围
   </a>
 </p>
 
-API 负责 `src/api/**`，其中包含 Types 要改的 `types.ts`，两者需要分批。如果 API 只改路由，点 **试试把 API 缩小到 routes.ts**，四项任务就能排进同一批。
+上图中，API 任务要写整个 `src/api/**`，而 Types 任务要改的 `types.ts` 正好在里面，所以两者只能先后进行。如果 API 其实只动路由，点一下 **试试把 API 缩小到 routes.ts**，四项任务就能同时开工。
 
-规划器只比较声明的写入路径，不读取仓库、不加锁、不派单。仍需核对读取依赖、共享输出和权限。[保存计划、复制交接清单或在 CI 中检查](docs/scope-planner.md)
+规划器只比对你填写的写入路径。它不会读取仓库，也不会加锁或派发任务，所以读取依赖、共享输出和权限仍要你自己确认。[保存计划、复制交接清单或在 CI 中检查](docs/scope-planner.md)
 
 <details>
 <summary>在终端试跑 · Node.js 22+</summary>
 
-在仓库根目录运行。第二条命令使用网页保存的计划。
+在仓库根目录运行。第二条命令检查的是你在网页里保存下来的计划。
 
 ```sh
 node payload/pi-dispatch/scripts/plan-scopes.mjs --demo
 node payload/pi-dispatch/scripts/plan-scopes.mjs --check yhwh-plan.json
 ```
 
-无需 npm 依赖。使用 `--check` 时，有重叠返回 `2`，无重叠返回 `0`。输入错误返回 `1`。
+不需要安装任何 npm 依赖。`--check` 的退出码：没有重叠返回 `0`，输入有误返回 `1`，发现重叠返回 `2`。
 
 </details>
 
 ## ![](.readme-assets/codex.svg) 用 Codex 分工
 
-启用原生子代理后，备份配置，再审阅并合并[全局规则片段](templates/codex-native/AGENTS.fragment.md)。[角色模板](templates/codex-native/agent-presets/templates.toml)按顺序组合特质，覆盖调研、规划、实施、验证和审查。
+先在 Codex 里开启原生子代理，备份好现有配置，然后读一遍[全局规则片段](templates/codex-native/AGENTS.fragment.md)，合并进你的配置。[角色模板](templates/codex-native/agent-presets/templates.toml)提供了调研、规划、实施、验证和审查五种角色，每种由几项特质按顺序组合而成。
 
-1. 在主会话记录角色、可用工具、目录和共享输出，尽早启动独立任务。
-2. 每个范围同时只有一位写入者。主代理继续自己的工作，等待依赖时设定时限。
-3. 交接前，确认原负责人和相关后台进程已停写，记录检查结果。主代理集成并验收。
+1. 在主会话里写清每个角色能用哪些工具、能改哪些目录、要产出什么。互不依赖的任务尽早派出去。
+2. 同一块范围同一时间只让一个代理写。主代理不必干等，可以继续做自己的事；需要等别人时，给等待设个时限。
+3. 交接前，先确认上一位负责人和它的后台进程都已经停手，并把这次确认记下来。最后由主代理合并成果并验收。
 
-权限、工具和沙箱由当前用户及宿主管理。[生成角色与派单示例](docs/native-codex-workflow.md)
+权限、工具和沙箱仍由你和宿主管理。[生成角色与派单示例](docs/native-codex-workflow.md)
 
 ## ![](.readme-assets/gateway.svg) 用 Pi 管理写入与审查
 
-1. 在支持硬件虚拟化的 Windows 11 x64 上准备 Git、WSL2 和网络访问。
-2. 从[发布页](https://github.com/Yuzu482/YHWH/releases/latest)下载 `YHWH-OneClick-*.zip`，核对同页校验值。解压后运行 `Install-YHWH.cmd`，选择允许网关访问的目录。单文件安装脚本支持 `-PlanOnly` 预览。
-3. 在目标宿主导入生成的 MCP 配置，登录或配置所选模型服务，核验连通性与授权。
+1. 准备一台开启了硬件虚拟化的 Windows 11 x64 电脑，装好 Git 和 WSL2，并确保能联网。
+2. 从[发布页](https://github.com/Yuzu482/YHWH/releases/latest)下载 `YHWH-OneClick-*.zip`，先对照同一页面上的校验值确认文件完整。解压后运行 `Install-YHWH.cmd`，选好允许网关访问的目录。想先看看安装会做什么，可以给单文件安装脚本加上 `-PlanOnly`。
+3. 把生成的 MCP 配置导入你使用的宿主，登录或配置好要用的模型服务，再确认连接和授权都正常。
 
 [安装、升级、Tunnel 与卸载](docs/pi-portable-installation.md) · [Claude Code、OpenCode、DeepSeek Harness 等宿主](docs/host-integration.md) · [生命树与 Pi 角色](docs/pi-role-presets.md) · [执行约束](docs/worker-enforcement.md)
 
@@ -58,4 +60,4 @@ node payload/pi-dispatch/scripts/plan-scopes.mjs --check yhwh-plan.json
 - [工作流图](.readme-assets/workflow-zh.svg) · [运行与验收](docs/workflow-operations.md#简体中文) · [安全边界](SECURITY-HARDENING.md) · [验证记录](VERIFICATION.md)
 - [架构历史](docs/architecture-history.md) · [发布记录](https://github.com/Yuzu482/YHWH/releases) · [第三方清单](THIRD_PARTY.md)
 
-YHWH 自有代码、文档和配置采用 [Apache-2.0](LICENSE)。[版权说明](NOTICE)
+YHWH 自己的代码、文档和配置均以 [Apache-2.0](LICENSE) 许可发布。[版权说明](NOTICE)

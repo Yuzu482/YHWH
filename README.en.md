@@ -2,11 +2,13 @@
 
 [![简体中文](.readme-assets/zh.svg)](README.md) [![English](.readme-assets/en.svg)](README.en.md) [![Apache 2.0 license](.readme-assets/license.svg)](LICENSE) [![Releases](.readme-assets/releases.svg)](https://github.com/Yuzu482/YHWH/releases)
 
-YHWH helps coding agents share a repository. The primary agent assigns files, coordinates handoffs, and checks the final changes. Use the [native Codex workflow](docs/native-codex-workflow.en.md) or add the [Pi gateway](docs/pi-portable-installation.en.md) for model routing, write locks, and a review history.
+YHWH lets several coding agents work in the same repository without stepping on each other. One primary agent decides who edits which files and when work changes hands, then reviews the result before it lands.
+
+There are two ways to use it: run the [native workflow](docs/native-codex-workflow.en.md) directly in Codex, or add the [Pi gateway](docs/pi-portable-installation.en.md) for model routing, write locks, and a review history.
 
 ## ![](.readme-assets/planner.svg) Which tasks can edit code together?
 
-Download the [offline planner](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html) and open it in a browser. One HTML file, no API key. The v0.15.3 installer predates this tool. [15-second demo and bilingual kit](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [Source](docs/scope-planner.html)
+Download the [offline planner](https://github.com/Yuzu482/YHWH/releases/download/scope-planner-preview-1/scope-planner.html) and open it in any browser. It is a single HTML file and needs no API key. It ships as a separate preview for now, so the v0.15.3 installer does not include it. [15-second demo and bilingual kit](https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1) · [Source](docs/scope-planner.html)
 
 <p>
   <a href="https://github.com/Yuzu482/YHWH/releases/tag/scope-planner-preview-1">
@@ -17,39 +19,39 @@ Download the [offline planner](https://github.com/Yuzu482/YHWH/releases/download
   </a>
 </p>
 
-API covers `src/api/**`, which includes the `types.ts` file that Types needs to edit. The two tasks take turns. If API only edits routes, click **Try limiting API to routes.ts** to put all four tasks in one batch.
+In the example above, the API task writes to all of `src/api/**`, and that includes the `types.ts` file the Types task needs. So the two have to take turns. If API really only touches routes, click **Try limiting API to routes.ts** and all four tasks can start at once.
 
-The planner compares declared write paths only. It never reads the repository, locks files, or dispatches tasks. Check read dependencies, shared outputs, and permissions separately. [Save a plan, copy handoff notes, or check a plan in CI](docs/scope-planner.en.md)
+The planner only compares the write paths you enter. It never reads your repository, locks files, or hands out tasks, so read dependencies, shared outputs, and permissions are still yours to check. [Save a plan, copy handoff notes, or check a plan in CI](docs/scope-planner.en.md)
 
 <details>
 <summary>Try it in a terminal · Node.js 22+</summary>
 
-Run at the repository root. The second command uses a plan saved from the browser.
+Run these from the repository root. The second command checks a plan you saved from the browser.
 
 ```sh
 node payload/pi-dispatch/scripts/plan-scopes.mjs --demo
 node payload/pi-dispatch/scripts/plan-scopes.mjs --check yhwh-plan.json
 ```
 
-No npm dependencies are required. With `--check`, overlaps return `2` and disjoint writes return `0`. Invalid input returns `1`.
+Nothing to install from npm. With `--check`, the exit code is `0` when no writes overlap, `1` for invalid input, and `2` when writes overlap.
 
 </details>
 
 ## ![](.readme-assets/codex.svg) Assign work in Codex
 
-Enable native subagents, back up your configuration, then review and merge the [global rules fragment](templates/codex-native/AGENTS.fragment.md). The [role templates](templates/codex-native/agent-presets/templates.toml) combine ordered traits for research, planning, implementation, verification, and review.
+Turn on native subagents in Codex and back up your current configuration. Then read through the [global rules fragment](templates/codex-native/AGENTS.fragment.md) and merge it into your setup. The [role templates](templates/codex-native/agent-presets/templates.toml) give you five roles, for research, planning, implementation, verification, and review, each built from an ordered set of traits.
 
-1. Record each role, allowed tools, directories, and shared outputs in the main conversation. Start independent tasks early.
-2. Keep one writer per scope at a time. The primary continues its own work and sets a time limit on waits.
-3. Before a handoff, confirm that the previous owner and related background processes have stopped writing. Record the check. The primary integrates and accepts the work.
+1. In the main conversation, spell out each role's tools, the directories it may edit, and what it should produce. Send out independent tasks early.
+2. Let only one agent write to a given scope at a time. The primary keeps working on its own tasks instead of idling, and puts a time limit on any wait.
+3. Before a handoff, make sure the previous owner and its background processes have stopped writing, and note that you checked. The primary then merges the work and signs off on it.
 
-The user and host govern permissions, tools, and sandboxing. [Generate roles and try an assignment](docs/native-codex-workflow.en.md)
+Permissions, tools, and sandboxing stay under the control of you and your host. [Generate roles and try an assignment](docs/native-codex-workflow.en.md)
 
 ## ![](.readme-assets/gateway.svg) Manage writes and reviews with Pi
 
-1. On Windows 11 x64 with hardware virtualization, prepare Git, WSL2, and network access.
-2. Download `YHWH-OneClick-*.zip` from the [release page](https://github.com/Yuzu482/YHWH/releases/latest) and verify the published checksum. Extract it, run `Install-YHWH.cmd`, and choose the directories the gateway may access. The standalone installer supports `-PlanOnly` for a preview.
-3. Import the generated MCP configuration into your host, sign in or configure the selected model service, and verify connectivity and authorization.
+1. Start with a Windows 11 x64 machine that has hardware virtualization turned on, plus Git, WSL2, and a network connection.
+2. Download `YHWH-OneClick-*.zip` from the [release page](https://github.com/Yuzu482/YHWH/releases/latest) and check it against the checksum on the same page. Extract it, run `Install-YHWH.cmd`, and pick the directories the gateway may access. To see what the install will do first, run the standalone installer with `-PlanOnly`.
+3. Import the generated MCP configuration into your host, sign in to or configure the model service you chose, and confirm that the connection and authorization both work.
 
 [Installation, upgrades, Tunnel, and removal](docs/pi-portable-installation.en.md) · [Claude Code, OpenCode, DeepSeek Harness, and other hosts](docs/host-integration.en.md) · [Tree of Life and Pi roles](docs/pi-role-presets.en.md) · [Worker enforcement](docs/worker-enforcement.en.md)
 
@@ -58,4 +60,4 @@ The user and host govern permissions, tools, and sandboxing. [Generate roles and
 - [Workflow diagram](.readme-assets/workflow-en.svg) · [Operations and acceptance](docs/workflow-operations.md#english) · [Security boundaries](SECURITY-HARDENING.md) · [Verification](VERIFICATION.md)
 - [Architecture history](docs/architecture-history.md) · [Release history](https://github.com/Yuzu482/YHWH/releases) · [Third-party notices](THIRD_PARTY.en.md)
 
-YHWH’s own code, documentation, and configuration are licensed under [Apache-2.0](LICENSE). [Copyright notice](NOTICE)
+YHWH's own code, documentation, and configuration are released under [Apache-2.0](LICENSE). [Copyright notice](NOTICE)
