@@ -259,10 +259,10 @@ class ReinstallTests(unittest.TestCase):
 
     def test_installer_wiring_has_no_reset(self):
         shell = (HERE / 'provision-wsl.sh').read_text()
-        installer = (HERE / 'Install-PiKether.ps1').read_text()
-        self.assertIn('/usr/bin/python3 /tmp/pi-kether-install/provision-run-check-trust.py', shell)
+        inputs = json.loads((HERE / 'wsl-payload.json').read_text())
+        self.assertIn('/usr/bin/python3 "$stage/provision-run-check-trust.py"', shell)
         self.assertNotIn("'caches':[{'id':'empty'", shell)
-        self.assertIn("'install\\provision-run-check-trust.py')='/tmp/pi-kether-install/provision-run-check-trust.py'", installer)
+        self.assertIn('install/provision-run-check-trust.py', inputs['package'])
 
 
 if __name__ == '__main__':

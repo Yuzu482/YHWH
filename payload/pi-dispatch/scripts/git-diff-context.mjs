@@ -27,7 +27,7 @@ export async function collectGitDiffContext({cwd,roots=[],readScope=[],writeScop
  const append=(text,limit)=>{if(output.length>=entryLimit)return false;const remaining=limit-Buffer.byteLength(output.join('\n'),'utf8')-(output.length?1:0);if(remaining<=0)return false;let item=text;if(item.length>ENTRY_LIMIT)item=fit(item,ENTRY_LIMIT-32)+'\n[truncated]';if(Buffer.byteLength(item,'utf8')>remaining){const marker='\n[truncated]';const headerEnd=item.indexOf('\n',item.indexOf('\n')+1)+1;let head=item.slice(0,headerEnd);head=head.replace(/; truncated=false\n$/,'; truncated=true\n');const suffix='\n[truncated]';const available=remaining-Buffer.byteLength(head+suffix,'utf8');if(available<0)return false;item=head+fit(item.slice(headerEnd,item.endsWith(marker)?item.length-marker.length:item.length),available)+suffix;}if(!item)return false;output.push(item);return true;};
  const add=text=>{const reserve=320,limit=Math.max(0,byteLimit-reserve),used=Buffer.byteLength(output.join('\n'),'utf8')+(output.length?1:0);if(output.length>=entryLimit||Buffer.byteLength(text,'utf8')>limit-used)omitted=true;const ok=append(text,limit);if(!ok)omitted=true;return ok;};
  let root,actualCwd,read,write,head;
- const git=(ctx,args,allowedCodes)=>inspect(()=>projectFiles.git(ctx,args,allowedCodes),signal);
+ const git=(ctx,args,allowedCodes)=>projectFiles.git({...ctx,signal},args,allowedCodes);
  try{
   throwIfAborted(signal);
   if(typeof cwd!=='string'||!isAbsolute(cwd))throw new Error();

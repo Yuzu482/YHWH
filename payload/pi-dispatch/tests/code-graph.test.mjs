@@ -6,8 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {Worker} from 'node:worker_threads';
 import {parseSource} from '../scripts/code-graph-parser.mjs';
-import {codeGraph,refreshCodeGraph} from '../scripts/code-graph.mjs';
+import {CODE_GRAPH_POLICY,codeGraph,refreshCodeGraph} from '../scripts/code-graph.mjs';
 import {createGatewayRuntime} from '../scripts/gateway.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
@@ -53,6 +54,21 @@ test('persistent refresh, no-op reuse, cross-process reads, reverse dependency i
   const related=await f.query({action:'neighbors',id:'use.js',direction:'outgoing'});assert.ok(related.items.some(e=>e.to==='base.js'&&e.resolution==='relative-path'));
   const call=(await f.query({action:'search',query:'helper'})).items[0];assert.equal(call.kind,'call-mention');
   assert.equal((await f.query({action:'neighbors',id:call.id})).items[0].resolution,'unresolved');
+});
+
+test('a large graph drops indentation before rejecting excess UTF-8 bytes and preserves every mention',async t=>{
+  const f=fixture(t), limit=CODE_GRAPH_POLICY.limits.indexBytes;
+  const source=n=>'function '+'函'.repeat(n)+'(){\n'+'work();\n'.repeat(11350)+'}\n';
+  f.put('app.js',source(210));
+  await f.refresh();
+  const saved=readFileSync(f.index), index=JSON.parse(saved);
+  assert.ok(Buffer.byteLength(JSON.stringify(index,null,2))>limit);
+  assert.ok(saved.length<=limit);
+  assert.equal(index.files.find(file=>file.path==='app.js').facts.mentions.length,11350);
+  assert.equal((await f.refresh()).written,false);
+  f.put('app.js',source(250));
+  await assert.rejects(f.refresh(),/Graph index size budget exceeded/);
+  assert.deepEqual(readFileSync(f.index),saved);
 });
 
 test('working changes invalidate queries; incremental update deletes obsolete declarations and edges',async t=>{
@@ -147,9 +163,15 @@ test('concurrent refreshers serialize with a lock and source drift preserves the
   const results=await Promise.allSettled([f.refresh(),f.refresh()]);
   assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
   assert.match(results.find(r=>r.status==='rejected').reason.message,/locked/);
-  const original=readFileSync(f.index);let sequence=0;
-  const timer=setInterval(()=>f.put('use.js',`export function change${++sequence}() {}\n`),50);
-  try {await assert.rejects(f.refresh(),/Sources changed|File changed/);} finally {clearInterval(timer);}
-  assert.ok(sequence>1);assert.deepEqual(readFileSync(f.index),original);
+  const original=readFileSync(f.index);
+  // Trigger a parse and edit another file between snapshots, independent of Git speed.
+  f.put('base.js','export class UpdatedBase {}\n');
+  const post=Worker.prototype.postMessage;
+  t.mock.method(Worker.prototype,'postMessage',function(message){
+    f.put('use.js','export function changedDuringParse() {}\n');
+    return post.call(this,message);
+  },{times:1});
+  await assert.rejects(f.refresh(),/Sources changed/);
+  assert.deepEqual(readFileSync(f.index),original);
   assert.equal(existsSync(join(f.root,'.yhwh/code-graph/refresh.lock')),false);
 });

@@ -60,9 +60,9 @@ function Assert-PiRuntimeContract([string]$Root, $PortableManifest) {
   foreach ($name in @('sdk-tree-integrity.mjs','check-pi-runtime-tree.mjs','pi-151-home.mjs','stdio-proxy.mjs','lsp-approval-runner.mjs','lsp-approval-state.mjs','lsp-approval-worker.mjs','lsp-change-detector.mjs','task-components.mjs','project-memory-context.mjs')) {
     if (-not (Test-Path -LiteralPath (Join-Path $Root ('payload/pi-dispatch/scripts/'+$name)) -PathType Leaf)) { throw "Missing Pi runtime file: $name" }
   }
-  if (-not (Test-Path -LiteralPath (Join-Path $Root 'install/check-pi-downgrade.py') -PathType Leaf) -or -not $script.Contains('python3 /tmp/pi-kether-install/check-pi-downgrade.py /opt/pi-kether "$PI_VERSION"')) { throw 'WSL Pi downgrade guard is missing.' }
+  if (-not (Test-Path -LiteralPath (Join-Path $Root 'install/check-pi-downgrade.py') -PathType Leaf) -or -not $script.Contains('python3 "$stage/check-pi-downgrade.py" /opt/pi-kether "$PI_VERSION"')) { throw 'WSL Pi downgrade guard is missing.' }
   if (-not (Test-Path -LiteralPath (Join-Path $Root 'install/HostRuntimeSecurity.ps1') -PathType Leaf)) { throw 'Windows Pi security preservation guard is missing.' }
-  if (-not $script.Contains('/opt/node/bin/node /tmp/pi-kether-install/check-pi-runtime-tree.mjs /opt/pi-kether/node_modules')) { throw 'WSL runtime replacement integrity guard is missing.' }
+  if (-not $script.Contains('/opt/node/bin/node "$stage/check-pi-runtime-tree.mjs" /opt/pi-kether/node_modules')) { throw 'WSL runtime replacement integrity guard is missing.' }
   $integrity = Get-Content -LiteralPath (Join-Path $Root 'payload/pi-dispatch/scripts/sdk-tree-integrity.mjs') -Raw
   if (-not $integrity.Contains("PI_151_TREE_SHA256 = '5aa0eecfea8739ee9c805511ac03830906f346e579389600e04dd88ddf318644'") -or -not $script.Contains('sdkTreeDigest("/opt/pi-kether/node_modules") !== PI_151_TREE_SHA256')) { throw 'Pi 1.5.1 integrity policy is missing or inconsistent.' }
 }
@@ -146,12 +146,6 @@ function Copy-WithBackup([string]$Source, [string]$Destination, [string]$BackupR
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Destination) | Out-Null
   Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force
 }
-function Copy-ToWsl([string]$LocalPath, [string]$RemotePath) {
-  $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $LocalPath))
-  $encoded = [Convert]::ToBase64String($bytes)
-  $encoded | & wsl.exe -d $script:WslName -u root -- sh -c "base64 -di > '$RemotePath'"
-  if ($LASTEXITCODE -ne 0) { throw "Failed to transfer $LocalPath to WSL" }
-}
 function Set-ManagedAgents([string]$Path, [string]$Template) {
   $begin = '<!-- PI-KETHER:BEGIN -->'; $end = '<!-- PI-KETHER:END -->'
   $old = if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path -Raw } else { '' }
@@ -170,7 +164,6 @@ if (@($Hosts | Select-Object -Unique).Count -ne $Hosts.Count) { throw 'Choose un
 $installCodex=$Hosts -contains 'codex'
 if (-not $WorkspaceRoots -and $config.workspaceRoots) { $WorkspaceRoots = @($config.workspaceRoots) }
 if (-not $WslDistro) { $WslDistro = if ($config.wslDistro) { $config.wslDistro } else { 'Ubuntu-24.04' } }
-$script:WslName = $WslDistro
 $installWsl = -not $SkipWsl -and ($null -eq $config -or $config.installWsl -ne $false)
 $harden = $AllowDistroHardening -or ($config.allowDistroHardening -eq $true)
 $installTunnel = -not $SkipTunnel -and ($config.installTunnel -eq $true)
@@ -238,10 +231,15 @@ if($installCodex){
 
 # Fail before changing host files if the requested sandbox cannot be reached.
 if ($installWsl) {
-  $distros = @((& wsl.exe --list --quiet) -replace "`0", '' | ForEach-Object { $_.Trim() })
+  . (Join-Path $PSScriptRoot 'WslPayload.ps1')
+  $wslExe = Get-Command wsl.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
+  $tarExe = Get-Command tar.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
+  # Check the package before host changes. Use the installed plugin for the actual transfer.
+  $null = Get-WslPayloadFiles -PackageRoot $packageRoot -PluginRoot $pluginSource
+  $distros = @((& $wslExe --list --quiet) -replace "`0", '' | ForEach-Object { $_.Trim() })
   if ($LASTEXITCODE -ne 0 -or $distros -notcontains $WslDistro) { throw "WSL distro '$WslDistro' is not available." }
-  & wsl.exe -d $WslDistro -u root -- true
-  if ($LASTEXITCODE -ne 0) { throw 'WSL cannot start. Host files were not changed.' }
+  & $wslExe -d $WslDistro -u root --exec /bin/bash -c 'PATH=/usr/sbin:/usr/bin:/sbin:/bin; type -P tar gzip sha256sum mktemp head wc mkdir rm dirname >/dev/null'
+  if ($LASTEXITCODE -ne 0) { throw 'WSL cannot start or lacks the required transfer tools. Host files were not changed.' }
 }
 
 New-Item -ItemType Directory -Force -Path $TargetHome | Out-Null
@@ -370,65 +368,10 @@ if(-not $policyReuse.reuseMarketplace){
 }
 
 if ($installWsl) {
-  $distros = (& wsl.exe --list --quiet) -replace "`0", ''
-  if ($distros -notcontains $WslDistro) { throw "WSL distro '$WslDistro' is not installed. Install Ubuntu 24.04, then rerun." }
-  & wsl.exe -d $WslDistro -u root -- sh -c 'mkdir -p /tmp/pi-kether-install && chmod 700 /tmp/pi-kether-install'
-  if ($LASTEXITCODE -ne 0) { throw 'Could not initialize WSL provisioning directory.' }
-  $transfers = @{
-    (Join-Path $packageRoot 'install\provision-wsl.sh')='/tmp/pi-kether-install/provision-wsl.sh'
-    (Join-Path $packageRoot 'install\provision-run-check-trust.py')='/tmp/pi-kether-install/provision-run-check-trust.py'
-    (Join-Path $packageRoot 'install\patch-pi-lsp.mjs')='/tmp/pi-kether-install/patch-pi-lsp.mjs'
-    (Join-Path $packageRoot 'install\check-pi-downgrade.py')='/tmp/pi-kether-install/check-pi-downgrade.py'
-    (Join-Path $payload 'wsl-package-lock.json')='/tmp/pi-kether-install/wsl-package-lock.json'
-    (Join-Path $pluginTarget 'sandbox\pi-kether-sandbox')='/tmp/pi-kether-install/pi-kether-sandbox'
-    (Join-Path $pluginTarget 'scripts\validate-write-scope.mjs')='/tmp/pi-kether-install/validate-write-scope.mjs'
-    (Join-Path $pluginTarget 'scripts\artifact-apply.mjs')='/tmp/pi-kether-install/artifact-apply.mjs'
-    (Join-Path $pluginTarget 'extensions\write-scope-guard.js')='/tmp/pi-kether-install/write-scope-guard.js'
-    (Join-Path $pluginTarget 'extensions\auth-scrub.js')='/tmp/pi-kether-install/auth-scrub.js'
-    (Join-Path $payload 'pi-dispatch\extensions\source-window.js')='/tmp/pi-kether-install/source-window.js'
-    (Join-Path $pluginTarget 'extensions\read-scope-guard.js')='/tmp/pi-kether-install/read-scope-guard.js'
-    (Join-Path $payload 'pi-dispatch\extensions\role-presets.js')='/tmp/pi-kether-install/role-presets.js'
-    (Join-Path $payload 'pi-dispatch\extensions\result-submit.js')='/tmp/pi-kether-install/result-submit.js'
-    (Join-Path $payload 'pi-dispatch\extensions\role-contract.js')='/tmp/pi-kether-install/role-contract.js'
-    (Join-Path $payload 'pi-dispatch\extensions\result-export.js')='/tmp/pi-kether-install/result-export.js'
-    (Join-Path $payload 'pi-dispatch\extensions\data-capacity.js')='/tmp/pi-kether-install/data-capacity.js'
-    (Join-Path $pluginTarget 'scripts\snapshot-scope.py')='/tmp/pi-kether-install/snapshot-scope.py'
-    (Join-Path $pluginTarget 'scripts\lsp-result.mjs')='/tmp/pi-kether-install/lsp-result.mjs'
-    (Join-Path $pluginTarget 'scripts\prepare-credentials.mjs')='/tmp/pi-kether-install/prepare-credentials.mjs'
-    (Join-Path $pluginTarget 'scripts\direct-lsp-bootstrap.mjs')='/tmp/pi-kether-install/direct-lsp-bootstrap.mjs'
-    (Join-Path $pluginTarget 'scripts\legacy-structural-bootstrap.mjs')='/tmp/pi-kether-install/legacy-structural-bootstrap.mjs'
-    (Join-Path $pluginTarget 'scripts\multilspy-probe.py')='/tmp/pi-kether-install/multilspy-probe.py'
-    (Join-Path $payload 'multilspy-requirements.txt')='/tmp/pi-kether-install/multilspy-requirements.txt'
-    (Join-Path $pluginTarget 'scripts\secure-pi-bootstrap.mjs')='/tmp/pi-kether-install/secure-pi-bootstrap.mjs'
-    (Join-Path $pluginTarget 'scripts\pi-single-shot-lifecycle.mjs')='/tmp/pi-kether-install/pi-single-shot-lifecycle.mjs'
-    (Join-Path $pluginTarget 'scripts\sdk-tree-integrity.mjs')='/tmp/pi-kether-install/sdk-tree-integrity.mjs'
-    (Join-Path $pluginTarget 'scripts\check-pi-runtime-tree.mjs')='/tmp/pi-kether-install/check-pi-runtime-tree.mjs'
-    (Join-Path $pluginTarget 'scripts\pi-151-home.mjs')='/tmp/pi-kether-install/pi-151-home.mjs'
-    (Join-Path $pluginTarget 'extensions\single-shot-lifecycle.js')='/tmp/pi-kether-install/single-shot-lifecycle.js'
-    (Join-Path $pluginTarget 'scripts\editor-pi-bootstrap.mjs')='/tmp/pi-kether-install/editor-pi-bootstrap.mjs'
-    (Join-Path $pluginTarget 'scripts\lsp-sandbox-broker.mjs')='/tmp/pi-kether-install/lsp-sandbox-broker.mjs'
-    (Join-Path $pluginTarget 'scripts\run-check-broker.mjs')='/tmp/pi-kether-install/run-check-broker.mjs'
-    (Join-Path $pluginTarget 'scripts\check-policy.mjs')='/tmp/pi-kether-install/check-policy.mjs'
-    (Join-Path $pluginTarget 'scripts\check-snapshot.py')='/tmp/pi-kether-install/check-snapshot.py'
-    (Join-Path $pluginTarget 'extensions\run-check-proxy.js')='/tmp/pi-kether-install/run-check-proxy.js'
-    (Join-Path $pluginTarget 'scripts\csharp-probe-project.mjs')='/tmp/pi-kether-install/csharp-probe-project.mjs'
-    (Join-Path $pluginTarget 'scripts\java-probe-launch.py')='/tmp/pi-kether-install/java-probe-launch.py'
-    (Join-Path $PSScriptRoot 'provision-go-rust.sh')='/tmp/pi-kether-install/provision-go-rust.sh'
-    (Join-Path $pluginTarget 'extensions\lsp-proxy.js')='/tmp/pi-kether-install/lsp-proxy.js'
-    (Join-Path $pluginTarget 'scripts\editor-rpc.mjs')='/tmp/pi-kether-install/editor-rpc.mjs'
-    (Join-Path $pluginTarget 'extensions\editor-proxy.js')='/tmp/pi-kether-install/editor-proxy.js'
-    (Join-Path $pluginTarget 'scripts\accept-api-packet.mjs')='/tmp/pi-kether-install/accept-api-packet.mjs'
-    (Join-Path $pluginTarget 'scripts\controlled-provider.mjs')='/tmp/pi-kether-install/controlled-provider.mjs'
-    (Join-Path $pluginTarget 'scripts\provider-transport.mjs')='/tmp/pi-kether-install/provider-transport.mjs'
-    (Join-Path $pluginTarget 'extensions\controlled-provider.js')='/tmp/pi-kether-install/controlled-provider.js'
-    (Join-Path $pluginTarget 'scripts\anthropic-api-credential.mjs')='/tmp/pi-kether-install/anthropic-api-credential.mjs'
-    (Join-Path $pluginTarget 'scripts\patch-policy.mjs')='/tmp/pi-kether-install/patch-policy.mjs'
-    (Join-Path $pluginTarget 'extensions\audit-log.js')='/tmp/pi-kether-install/audit-log.js'
-  }
-  foreach ($pair in $transfers.GetEnumerator()) { Copy-ToWsl $pair.Key $pair.Value }
-  & wsl.exe -d $WslDistro -u root -- env PI_KETHER_HARDEN_DISTRO=1 bash /tmp/pi-kether-install/provision-wsl.sh
-  if ($LASTEXITCODE -ne 0) { throw 'WSL provisioning failed.' }
-  & wsl.exe --terminate $WslDistro
+  $wslInputs = Get-WslPayloadFiles -PackageRoot $packageRoot -PluginRoot $pluginTarget
+  Say "Sending $($wslInputs.Count) files to WSL as a single archive for verification."
+  Invoke-WslProvisioning -Distro $WslDistro -Files $wslInputs -WslExe $wslExe -TarExe $tarExe
+  & $wslExe --terminate $WslDistro
   Start-Sleep -Seconds 2
 }
 

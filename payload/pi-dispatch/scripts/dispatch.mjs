@@ -196,7 +196,7 @@ export function findClaudeCliEntry() {
   throw Object.assign(new Error('Official Claude Code CLI entrypoint not found'), { code: 'CLAUDE_CLI_NOT_FOUND' });
 }
 
-export async function dispatch(request, signal, task = null, { resultFormat = 'json', onProgress, upstreamResults=[], editorBroker=null, probe = false, probeToken, claudeReviewerRunner = runClaudeReviewerCli, claudeCliEntryResolver = findClaudeCliEntry, onModelStart, runtimeResolver = resolveRuntime } = {}) {
+export async function dispatch(request, signal, task = null, { resultFormat = 'json', onProgress, upstreamResults=[], handoffBudget, editorBroker=null, probe = false, probeToken, claudeReviewerRunner = runClaudeReviewerCli, claudeCliEntryResolver = findClaudeCliEntry, onModelStart, runtimeResolver = resolveRuntime } = {}) {
   const dispatchStarted = performance.now();
   const structuredResultTool = !!task && resultFormat === 'json' && !probe && request.access !== 'none';
   if (editorBroker && (!editorRouteAllowed(request.provider, request.model) || probe)) throw Object.assign(new Error('Editor proxy is restricted to the native Luna worker route'), { code: 'YHWH_EDITOR_ROUTE_REJECTED' });
@@ -222,7 +222,7 @@ export async function dispatch(request, signal, task = null, { resultFormat = 'j
   const runtime = runtimeResolver(request);
   const runtimeMetadata = ['pi','claude-code-cli'].includes(runtime.id) ? {workerRuntime:runtime.id} : {};
   if (request.provider === 'claude-code-cli') {
-    return {...await executeRuntime(runtime, {request,task,signal,context:{resultFormat,probe,probeToken,claudeReviewerRunner,claudeCliEntryResolver,onModelStart}}),...runtimeMetadata};
+    return {...await executeRuntime(runtime, {request,task,signal,context:{resultFormat,probe,probeToken,handoffBudget:probe?undefined:handoffBudget,claudeReviewerRunner,claudeCliEntryResolver,onModelStart}}),...runtimeMetadata};
   }
   if (!sandboxRequested(process.env)) throw new Error('Pi task execution requires the verified WSL2 resource sandbox');
   let authentication;
@@ -235,12 +235,13 @@ export async function dispatch(request, signal, task = null, { resultFormat = 'j
   }
     catch(error){return {ok:false,...runtimeMetadata,...(structuredResultTool ? {resultSubmissionRequired:true} : {}),target:request.target,requestedProvider:request.provider,requestedModel:request.model,failureCode:error.code??'PI_AUTH_RENEW_FAILED',failure:error.code??'PI_AUTH_RENEW_FAILED',toolsUsed:[],toolErrors:0,phaseTimings:{authenticationMs:Date.now()-authStarted}};}
   authenticationMs=Date.now()-authStarted;progress({});
-  const prepared = runtime.prepare(request, task, {resultFormat,upstreamResults,editorBroker,structuredResultTool,dispatchStarted,childEnvironment});
+  const prepared = runtime.prepare(request, task, {resultFormat,upstreamResults,handoffBudget:probe?undefined:handoffBudget,editorBroker,structuredResultTool,dispatchStarted,childEnvironment});
   const executionBudget = calculateExecutionBudget({ overallTimeoutSeconds: request.timeoutSeconds, elapsedMs: performance.now() - dispatchStarted });
   if (!executionBudget.ok) return { ok:false, ...runtimeMetadata, ...(structuredResultTool ? {resultSubmissionRequired:true} : {}), target:request.target, requestedProvider:request.provider, requestedModel:request.model, failureCode:'PI_EXECUTION_BUDGET_EXHAUSTED', failure:'No whole sandbox second remains', authentication, phaseTimings:{authenticationMs}, resourceLimits:request.resourceLimits, executionBudget };
   const sandboxResourceLimits = { ...request.resourceLimits, timeoutSeconds: executionBudget.sandboxSeconds };
   const raw = await runtime.run(prepared, {request,task,signal,editorBroker,apiPacket,resourceLimits:sandboxResourceLimits,onProgress:progress});
-  return { ...runtime.summarize(raw, { ...request, resultSubmissionRequired: structuredResultTool }), ...runtimeMetadata, ...(raw.outputLimitObservation?{outputLimitObservation:raw.outputLimitObservation}:{}), ...(structuredResultTool ? { resultSubmissionRequired: true } : {}), authentication, phaseTimings:{authenticationMs,...raw.phaseTimings},resourceLimits: request.resourceLimits, executionBudget };
+  const handoffContext = raw.handoffContext ?? prepared.handoffContext;
+  return { ...runtime.summarize(raw, { ...request, resultSubmissionRequired: structuredResultTool }), ...runtimeMetadata, ...(raw.outputLimitObservation?{outputLimitObservation:raw.outputLimitObservation}:{}), ...(structuredResultTool ? { resultSubmissionRequired: true } : {}), authentication, phaseTimings:{authenticationMs,...raw.phaseTimings,...(handoffContext ? {handoffContext} : {})},resourceLimits: request.resourceLimits, executionBudget };
 }
 
 async function main(args, signal) {

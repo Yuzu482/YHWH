@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "budgets": [
+    {"input":1,"reserve":0,"model":1,"role":1,"expected":true},
+    {"input":196,"reserve":60,"model":512,"role":256,"expected":true},
+    {"input":197,"reserve":60,"model":512,"role":256,"expected":false},
+    {"input":196,"reserve":60,"model":256,"role":512,"expected":true},
+    {"input":197,"reserve":60,"model":256,"role":512,"expected":false},
+    {"input":2,"reserve":11,"model":12,"role":12,"expected":false},
+    {"input":12,"reserve":128,"model":96,"role":128,"expected":false},
+    {"input":130560,"reserve":512,"model":131072,"role":131072,"expected":true}
+  ],
+  "scopes": [
+    {"files":[["file.md"]],"trees":[],"sources":[["file.md"]],"expected":true},
+    {"files":[["src","index.js"]],"trees":[],"sources":[["src","index.js","extra"]],"expected":false},
+    {"files":[],"trees":[["src"]],"sources":[["src","sub","index.js"],["src","file.md"]],"expected":true},
+    {"files":[],"trees":[["src"]],"sources":[["src2","index.js"]],"expected":false},
+    {"files":[],"trees":[["src"]],"sources":[["src"]],"expected":true},
+    {"files":[["说明.md"]],"trees":[["src","子目录"]],"sources":[["说明.md"],["src","子目录","文档.md"]],"expected":true},
+    {"files":[["note"]],"trees":[["src"]],"sources":[["note"],["outside"]],"expected":false},
+    {"files":[["a"]],"trees":[["src"]],"sources":[],"expected":false},
+    {"files":[],"trees":[],"sources":[["src"]],"expected":false},
+    {"files":[["A"]],"trees":[],"sources":[["a"]],"expected":false}
+  ],
+  "dictionaries": [
+    {"slots":["a","b","c"],"expected":[-1,-1,-1]},
+    {"slots":["a","b","a","a"],"expected":[0,-1,0,0]},
+    {"slots":["a","b","b","a","c","c"],"expected":[0,1,1,0,2,2]},
+    {"slots":["x","x","y","z","y","q"],"expected":[0,0,1,-1,1,-1]},
+    {"slots":["甲","乙","甲","丙","乙"],"expected":[0,1,0,-1,1]}
+  ]
+}

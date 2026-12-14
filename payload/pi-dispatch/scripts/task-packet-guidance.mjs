@@ -1,4 +1,6 @@
 import { compileKetherTask } from '../extensions/kether-envelope.js';
+import { fitHandoffBudget } from './handoff-budget.mjs';
+import { prepareHandoffView } from './handoff-context.mjs';
 
 const workerRoles = new Set(['Yesod', 'Binah', 'Hod', 'Malkuth', 'Chochmah', 'Chesed', 'Netzach']);
 
@@ -27,5 +29,34 @@ export function compileWorkerTaskPrompt(packet, task, access) {
 }
 
 export function compileRoleWorkerTaskPrompt(task, access, compileOptions = {}) {
-  return compileWorkerTaskPrompt(compileKetherTask(task, compileOptions), task, access);
+  return prepareRoleWorkerTaskPrompt(task, access, compileOptions).prompt;
+}
+
+export function prepareRoleWorkerTaskPrompt(task, access, {
+  handoffMode = 'off', resultFormat = 'json', upstreamResults = [], structuredResultTool = false, handoffBudget,
+} = {}) {
+  const mode = ['shadow','compact'].includes(handoffMode) ? handoffMode : 'off';
+  const render = (current, upstreamView) => compileWorkerTaskPrompt(
+    compileKetherTask(current, {resultFormat, upstreamResults, structuredResultTool, upstreamView}), current, access);
+  const original = render(task);
+  const canInspect = mode !== 'off' && resultFormat === 'json' && !task.reviewPacket &&
+    ['read','workspace-write'].includes(access) && upstreamResults.length > 0;
+  if (!canInspect && handoffBudget === undefined) return {prompt:original};
+  const {packed, inspection} = canInspect ? prepareHandoffView(task, upstreamResults) : {};
+  const candidate = packed ? render(task, packed) : original;
+  const originalBytes = Buffer.byteLength(original), candidateBytes = Buffer.byteLength(candidate);
+  const beneficial = Boolean(packed && candidateBytes * 100 <= originalBytes * 95);
+  const selected = beneficial && mode === 'compact';
+  const result = handoffBudget === undefined ? {prompt:selected ? candidate : original, selected}
+    : fitHandoffBudget({
+      task, access, resultFormat, mode, spec:handoffBudget, original, compact:beneficial ? candidate : null,
+      render:(context, useView) => render({...task, context}, useView ? packed : undefined),
+    });
+  const reason = !packed ? 'no-candidate' : !beneficial ? 'below-threshold' :
+    mode === 'shadow' ? 'shadow' : result.selected ? 'compact' : 'no-unit-saving';
+  return {
+    prompt:result.prompt,
+    metrics:{mode, originalBytes, candidateBytes, chosenBytes:Buffer.byteLength(result.prompt), inspection,
+      roundTrip:Boolean(packed), reason, ...(result.budget ? {budget:result.budget} : {})},
+  };
 }

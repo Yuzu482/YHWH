@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# All inputs belong to this invocation's verified, private directory.
+stage="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+readonly stage
+
 NODE_VERSION="22.23.1"
 PI_VERSION="1.5.1"
 LSP_VERSION="1.4.0"
@@ -19,10 +23,10 @@ HARDEN_DISTRO="${PI_KETHER_HARDEN_DISTRO:-0}"
 # A fresh distro does not need Python until the normal dependency installation.
 if [[ -e /opt/pi-kether || -L /opt/pi-kether ]]; then
   command -v python3 >/dev/null || { echo 'Cannot safely inspect the existing Pi version.' >&2; exit 1; }
-  python3 /tmp/pi-kether-install/check-pi-downgrade.py /opt/pi-kether "$PI_VERSION"
+  python3 "$stage/check-pi-downgrade.py" /opt/pi-kether "$PI_VERSION"
   if [[ -e /opt/pi-kether/node_modules || -L /opt/pi-kether/node_modules ]]; then
     [[ -x /opt/node/bin/node && ! -L /opt/node/bin/node ]] || { echo 'Cannot verify the existing Pi dependency tree.' >&2; exit 1; }
-    /opt/node/bin/node /tmp/pi-kether-install/check-pi-runtime-tree.mjs /opt/pi-kether/node_modules
+    /opt/node/bin/node "$stage/check-pi-runtime-tree.mjs" /opt/pi-kether/node_modules
   fi
 fi
 
@@ -49,69 +53,69 @@ install -d -o root -g root -m 0755 /opt/pi-kether /opt/pi-kether/extensions /opt
 cat >/opt/pi-kether/package.json <<JSON
 {"private":true,"dependencies":{"@earendil-works/pi-coding-agent":"${PI_VERSION}","pi-lsp-extension":"${LSP_VERSION}","pyright":"${PYRIGHT_VERSION}","typescript-language-server":"${TSLS_VERSION}","typescript":"${TYPESCRIPT_VERSION}","typescript-lsp":"npm:typescript@${TYPESCRIPT_LSP_VERSION}","vscode-languageserver-protocol":"${VSCODE_LSP_VERSION}"}}
 JSON
-install -o root -g root -m 0644 /tmp/pi-kether-install/wsl-package-lock.json /opt/pi-kether/package-lock.json
+install -o root -g root -m 0644 "$stage/wsl-package-lock.json" /opt/pi-kether/package-lock.json
 # BEGIN PINNED PI RUNTIME
 (
   umask 022
   cd /opt/pi-kether
   /opt/node/bin/npm ci --omit=dev --ignore-scripts=false
-  /opt/node/bin/node /tmp/pi-kether-install/patch-pi-lsp.mjs /opt/pi-kether/node_modules/pi-lsp-extension
+  /opt/node/bin/node "$stage/patch-pi-lsp.mjs" /opt/pi-kether/node_modules/pi-lsp-extension
 )
-/opt/node/bin/node --input-type=module -e 'import {sdkTreeDigest,PI_151_TREE_SHA256} from "/tmp/pi-kether-install/sdk-tree-integrity.mjs"; if (sdkTreeDigest("/opt/pi-kether/node_modules") !== PI_151_TREE_SHA256) throw new Error("Pi 1.5.1 runtime integrity mismatch");'
+(cd "$stage" && /opt/node/bin/node --input-type=module -e 'import {sdkTreeDigest,PI_151_TREE_SHA256} from "./sdk-tree-integrity.mjs"; if (sdkTreeDigest("/opt/pi-kether/node_modules") !== PI_151_TREE_SHA256) throw new Error("Pi 1.5.1 runtime integrity mismatch");')
 # END PINNED PI RUNTIME
 
 # Pinned Python 3.12 runtime; no automatic language-server downloads during probes.
 python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), "multilspy requires the pinned Python 3.12 wheel set"'
 python3 -m venv /opt/pi-kether/multilspy-venv
-install -o root -g root -m 0644 /tmp/pi-kether-install/multilspy-requirements.txt /opt/pi-kether/multilspy-requirements.txt
+install -o root -g root -m 0644 "$stage/multilspy-requirements.txt" /opt/pi-kether/multilspy-requirements.txt
 /opt/pi-kether/multilspy-venv/bin/python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: --require-hashes -r /opt/pi-kether/multilspy-requirements.txt
 /opt/pi-kether/multilspy-venv/bin/python -m pip check
 
-install -D -o root -g root -m 0755 /tmp/pi-kether-install/pi-kether-sandbox /usr/local/libexec/pi-kether-sandbox
-install -o root -g root -m 0644 /tmp/pi-kether-install/validate-write-scope.mjs /opt/pi-kether/scripts/validate-write-scope.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/artifact-apply.mjs /opt/pi-kether/scripts/artifact-apply.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/write-scope-guard.js /opt/pi-kether/extensions/write-scope-guard.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/auth-scrub.js /opt/pi-kether/extensions/auth-scrub.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/source-window.js /opt/pi-kether/extensions/source-window.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/read-scope-guard.js /opt/pi-kether/extensions/read-scope-guard.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/role-presets.js /opt/pi-kether/extensions/role-presets.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/result-submit.js /opt/pi-kether/extensions/result-submit.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/role-contract.js /opt/pi-kether/extensions/role-contract.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/result-export.js /opt/pi-kether/extensions/result-export.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/data-capacity.js /opt/pi-kether/extensions/data-capacity.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/snapshot-scope.py /opt/pi-kether/scripts/snapshot-scope.py
-install -o root -g root -m 0644 /tmp/pi-kether-install/lsp-result.mjs /opt/pi-kether/scripts/lsp-result.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/prepare-credentials.mjs /opt/pi-kether/scripts/prepare-credentials.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/direct-lsp-bootstrap.mjs /opt/pi-kether/scripts/direct-lsp-bootstrap.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/legacy-structural-bootstrap.mjs /opt/pi-kether/scripts/legacy-structural-bootstrap.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/multilspy-probe.py /opt/pi-kether/scripts/multilspy-probe.py
-install -o root -g root -m 0644 /tmp/pi-kether-install/secure-pi-bootstrap.mjs /opt/pi-kether/scripts/secure-pi-bootstrap.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/pi-single-shot-lifecycle.mjs /opt/pi-kether/scripts/pi-single-shot-lifecycle.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/sdk-tree-integrity.mjs /opt/pi-kether/scripts/sdk-tree-integrity.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/pi-151-home.mjs /opt/pi-kether/scripts/pi-151-home.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/single-shot-lifecycle.js /opt/pi-kether/extensions/single-shot-lifecycle.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/editor-pi-bootstrap.mjs /opt/pi-kether/scripts/editor-pi-bootstrap.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/lsp-sandbox-broker.mjs /opt/pi-kether/scripts/lsp-sandbox-broker.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/run-check-broker.mjs /opt/pi-kether/scripts/run-check-broker.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/check-policy.mjs /opt/pi-kether/scripts/check-policy.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/check-snapshot.py /opt/pi-kether/scripts/check-snapshot.py
-install -o root -g root -m 0644 /tmp/pi-kether-install/run-check-proxy.js /opt/pi-kether/extensions/run-check-proxy.js
+install -D -o root -g root -m 0755 "$stage/pi-kether-sandbox" /usr/local/libexec/pi-kether-sandbox
+install -o root -g root -m 0644 "$stage/validate-write-scope.mjs" /opt/pi-kether/scripts/validate-write-scope.mjs
+install -o root -g root -m 0644 "$stage/artifact-apply.mjs" /opt/pi-kether/scripts/artifact-apply.mjs
+install -o root -g root -m 0644 "$stage/write-scope-guard.js" /opt/pi-kether/extensions/write-scope-guard.js
+install -o root -g root -m 0644 "$stage/auth-scrub.js" /opt/pi-kether/extensions/auth-scrub.js
+install -o root -g root -m 0644 "$stage/source-window.js" /opt/pi-kether/extensions/source-window.js
+install -o root -g root -m 0644 "$stage/read-scope-guard.js" /opt/pi-kether/extensions/read-scope-guard.js
+install -o root -g root -m 0644 "$stage/role-presets.js" /opt/pi-kether/extensions/role-presets.js
+install -o root -g root -m 0644 "$stage/result-submit.js" /opt/pi-kether/extensions/result-submit.js
+install -o root -g root -m 0644 "$stage/role-contract.js" /opt/pi-kether/extensions/role-contract.js
+install -o root -g root -m 0644 "$stage/result-export.js" /opt/pi-kether/extensions/result-export.js
+install -o root -g root -m 0644 "$stage/data-capacity.js" /opt/pi-kether/extensions/data-capacity.js
+install -o root -g root -m 0644 "$stage/snapshot-scope.py" /opt/pi-kether/scripts/snapshot-scope.py
+install -o root -g root -m 0644 "$stage/lsp-result.mjs" /opt/pi-kether/scripts/lsp-result.mjs
+install -o root -g root -m 0644 "$stage/prepare-credentials.mjs" /opt/pi-kether/scripts/prepare-credentials.mjs
+install -o root -g root -m 0644 "$stage/direct-lsp-bootstrap.mjs" /opt/pi-kether/scripts/direct-lsp-bootstrap.mjs
+install -o root -g root -m 0644 "$stage/legacy-structural-bootstrap.mjs" /opt/pi-kether/scripts/legacy-structural-bootstrap.mjs
+install -o root -g root -m 0644 "$stage/multilspy-probe.py" /opt/pi-kether/scripts/multilspy-probe.py
+install -o root -g root -m 0644 "$stage/secure-pi-bootstrap.mjs" /opt/pi-kether/scripts/secure-pi-bootstrap.mjs
+install -o root -g root -m 0644 "$stage/pi-single-shot-lifecycle.mjs" /opt/pi-kether/scripts/pi-single-shot-lifecycle.mjs
+install -o root -g root -m 0644 "$stage/sdk-tree-integrity.mjs" /opt/pi-kether/scripts/sdk-tree-integrity.mjs
+install -o root -g root -m 0644 "$stage/pi-151-home.mjs" /opt/pi-kether/scripts/pi-151-home.mjs
+install -o root -g root -m 0644 "$stage/single-shot-lifecycle.js" /opt/pi-kether/extensions/single-shot-lifecycle.js
+install -o root -g root -m 0644 "$stage/editor-pi-bootstrap.mjs" /opt/pi-kether/scripts/editor-pi-bootstrap.mjs
+install -o root -g root -m 0644 "$stage/lsp-sandbox-broker.mjs" /opt/pi-kether/scripts/lsp-sandbox-broker.mjs
+install -o root -g root -m 0644 "$stage/run-check-broker.mjs" /opt/pi-kether/scripts/run-check-broker.mjs
+install -o root -g root -m 0644 "$stage/check-policy.mjs" /opt/pi-kether/scripts/check-policy.mjs
+install -o root -g root -m 0644 "$stage/check-snapshot.py" /opt/pi-kether/scripts/check-snapshot.py
+install -o root -g root -m 0644 "$stage/run-check-proxy.js" /opt/pi-kether/extensions/run-check-proxy.js
 # Keep independently authorized cache registrations; never import workspace caches.
-/usr/bin/python3 /tmp/pi-kether-install/provision-run-check-trust.py
-install -o root -g root -m 0644 /tmp/pi-kether-install/csharp-probe-project.mjs /opt/pi-kether/scripts/csharp-probe-project.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/java-probe-launch.py /opt/pi-kether/scripts/java-probe-launch.py
-install -o root -g root -m 0755 /tmp/pi-kether-install/provision-go-rust.sh /opt/pi-kether/scripts/provision-go-rust.sh
+/usr/bin/python3 "$stage/provision-run-check-trust.py"
+install -o root -g root -m 0644 "$stage/csharp-probe-project.mjs" /opt/pi-kether/scripts/csharp-probe-project.mjs
+install -o root -g root -m 0644 "$stage/java-probe-launch.py" /opt/pi-kether/scripts/java-probe-launch.py
+install -o root -g root -m 0755 "$stage/provision-go-rust.sh" /opt/pi-kether/scripts/provision-go-rust.sh
 bash /opt/pi-kether/scripts/provision-go-rust.sh
-install -o root -g root -m 0644 /tmp/pi-kether-install/lsp-proxy.js /opt/pi-kether/extensions/lsp-proxy.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/editor-rpc.mjs /opt/pi-kether/scripts/editor-rpc.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/editor-proxy.js /opt/pi-kether/extensions/editor-proxy.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/accept-api-packet.mjs /opt/pi-kether/scripts/accept-api-packet.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/controlled-provider.mjs /opt/pi-kether/scripts/controlled-provider.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/provider-transport.mjs /opt/pi-kether/scripts/provider-transport.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/controlled-provider.js /opt/pi-kether/extensions/controlled-provider.js
-install -o root -g root -m 0644 /tmp/pi-kether-install/anthropic-api-credential.mjs /opt/pi-kether/scripts/anthropic-api-credential.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/patch-policy.mjs /opt/pi-kether/scripts/patch-policy.mjs
-install -o root -g root -m 0644 /tmp/pi-kether-install/audit-log.js /opt/pi-kether/extensions/audit-log.js
+install -o root -g root -m 0644 "$stage/lsp-proxy.js" /opt/pi-kether/extensions/lsp-proxy.js
+install -o root -g root -m 0644 "$stage/editor-rpc.mjs" /opt/pi-kether/scripts/editor-rpc.mjs
+install -o root -g root -m 0644 "$stage/editor-proxy.js" /opt/pi-kether/extensions/editor-proxy.js
+install -o root -g root -m 0644 "$stage/accept-api-packet.mjs" /opt/pi-kether/scripts/accept-api-packet.mjs
+install -o root -g root -m 0644 "$stage/controlled-provider.mjs" /opt/pi-kether/scripts/controlled-provider.mjs
+install -o root -g root -m 0644 "$stage/provider-transport.mjs" /opt/pi-kether/scripts/provider-transport.mjs
+install -o root -g root -m 0644 "$stage/controlled-provider.js" /opt/pi-kether/extensions/controlled-provider.js
+install -o root -g root -m 0644 "$stage/anthropic-api-credential.mjs" /opt/pi-kether/scripts/anthropic-api-credential.mjs
+install -o root -g root -m 0644 "$stage/patch-policy.mjs" /opt/pi-kether/scripts/patch-policy.mjs
+install -o root -g root -m 0644 "$stage/audit-log.js" /opt/pi-kether/extensions/audit-log.js
 install -d -o root -g root -m 0711 /var/lib/pi-kether/jobs
 
 jdtls_archive="jdt-language-server-${JDTLS_VERSION}-${JDTLS_BUILD}.tar.gz"

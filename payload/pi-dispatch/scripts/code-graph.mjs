@@ -237,7 +237,11 @@ export async function refreshCodeGraph({cwd,expectedRevision}={}) {
       worker??=new ParserWorker();files.push({path,sha256,facts:await worker.parse(path,source)});parsed++;
     }
     const index=validateIndex({schemaVersion:1,parserVersion:PARSER_VERSION,files});
-    const content=JSON.stringify(index,null,2)+'\n';if(Buffer.byteLength(content)>MAX_INDEX) fail('Graph index size budget exceeded');
+    // Large source checkouts can exceed the byte limit on indentation alone.
+    // Preserve readable small indexes and every fact in the compact fallback.
+    let content=JSON.stringify(index,null,2)+'\n';
+    if(Buffer.byteLength(content)>MAX_INDEX) content=JSON.stringify(index)+'\n';
+    if(Buffer.byteLength(content)>MAX_INDEX) fail('Graph index size budget exceeded');
     const result={ok:true,action:'refresh',modelCalls:0,parsed,reused,files:files.length,changes:diff,excluded:current.excluded,unsupported:current.unsupported,
       parseErrors:files.filter(f=>f.facts.status==='parse-error').map(f=>f.path),revision:safe.digest(content)};
     // Recheck ALL hashes and membership, including Git ignore/index changes, before publishing.

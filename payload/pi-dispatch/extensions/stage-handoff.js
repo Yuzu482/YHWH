@@ -1,6 +1,5 @@
 import {createHash} from 'node:crypto';
-import {canonicalRole, resultDigest} from './role-contract.js';
-import {sanitizeResult} from './result-export.js';
+import {canonicalRole, projectRoleResult, resultDigest} from './role-contract.js';
 import {describeMilestone,validateMilestonePlan} from './milestone-ledger.js';
 
 export const STAGES = {compiled:'Yesod', clarified:'Binah', classified:'Hod', scouted:'Malkuth', planned:'Chochmah', 'pre-review':'Geburah', implementing:'Chesed', verifying:'Netzach', 'post-review':'Geburah'};
@@ -92,13 +91,30 @@ export function completedContract(task,input,cwd,value) {
     workspaceSha256:workspaceDigest(cwd),resultSha256:resultDigest(value),...(milestoneDefinitions?{milestoneDefinitions}:{}),...(knownScopeSha256?{knownScopeSha256}:{}),...(handoff?.version===2?{handoffVersion:2,runAnchorSha256:runAnchor(handoff),phaseIndex:handoff.phaseIndex}:taskAnchorSha256?{taskAnchorSha256}:{}),...(canonicalRole(task.role)==='Geburah'?{reviewDecision:value.reviewDecision}:{})};
 }
 
+// Only an exact projection from this ledger read can reuse its verification.
+// The weak key does not keep evidence alive. Rehash all serialized fields on
+// every use. Copies and restored JSON require a fresh result check.
+const projectionSeals = new WeakMap();
+const projectionHash = json => createHash('sha256').update(json).digest('hex');
+
+export function handoffProjectionState(records) {
+  const json = JSON.stringify(records);
+  const bytes = Buffer.byteLength(json);
+  const seal = projectionSeals.get(records);
+  return {bytes, matches:seal === undefined ? null : projectionHash(json) === seal};
+}
+
 export function collectHandoffResults(task, ledger) {
   const results=(task.handoff?.inputs??[]).map(ref=>{
-    const prior=ledger.getOutcome(ref.requestId);
-    if (!prior.handoffResult || prior.contract?.resultSha256!==ref.resultSha256 || resultDigest(prior.handoffResult)!==ref.resultSha256) fail(`Predecessor result unavailable or changed: ${ref.requestId}`);
-    return {requestId:ref.requestId,contract:prior.contract,result:sanitizeResult(prior.handoffResult)};
+    const {contract,handoffResult:value} = ledger.getOutcome(ref.requestId) ?? {};
+    if (!value || contract?.resultSha256!==ref.resultSha256) fail(`Predecessor result unavailable or changed: ${ref.requestId}`);
+    const {result,resultSha256} = projectRoleResult(value);
+    if (resultSha256!==ref.resultSha256) fail(`Predecessor result unavailable or changed: ${ref.requestId}`);
+    return {requestId:ref.requestId,contract,result};
   });
-  if (Buffer.byteLength(JSON.stringify(results))>128*1024) fail('Combined upstream results exceed 128 KiB; split the task, do not truncate evidence');
+  const json = JSON.stringify(results);
+  if (Buffer.byteLength(json)>128*1024) fail('Combined upstream results exceed 128 KiB; split the task, do not truncate evidence');
+  if (results.length===1 && task.handoff.version===2) projectionSeals.set(results,projectionHash(json));
   return results;
 }
 
