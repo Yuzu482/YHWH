@@ -45,6 +45,14 @@ pwsh -NoProfile -File .\Workflow.ps1 -Action Build
 
 You can also run `.\Install.cmd -ConfigFile .\install.config.json`. This entry supports `-PlanOnly` for a read-only preview and `-SkipWsl` to skip WSL setup. For a Tunnel, provide the settings for an existing connection as shown below.
 
+### Batch transfer to WSL
+
+When WSL is enabled, the installer first checks for Windows `tar.exe` and Ubuntu tools including Bash, tar, gzip and sha256sum. It packs the 49 files currently in the [manifest](../install/wsl-payload.json) into one compressed archive and streams it to a single `wsl.exe` process through standard input. No Windows drive mount is needed. Distribution checks and termination after setup run separately.
+
+The receiver checks the length and SHA-256 of the archive in a private temporary directory, extracts it once, then checks the file count, file types and each file's SHA-256. Only then does it run `provision-wsl.sh`. It removes the temporary directory on success or error. A transfer failure does not roll back earlier Windows setup steps.
+
+From a source checkout, run `python install/Test-WslPayload.py` with PowerShell 7 and tar to test the transport without starting WSL. The Linux tests also exercise the receiver and cleanup with an inert stand-in for the installer.
+
 ## Secure MCP Tunnel
 
 Prepare an active Tunnel and a runtime key file protected for the current user. Configuration refers to the file path, and the key stays on the host.

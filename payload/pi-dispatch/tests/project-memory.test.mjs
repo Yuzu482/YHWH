@@ -81,7 +81,9 @@ test('symlink/junction memory directories and hardlinked sources are rejected',a
   symlinkSync(outside,join(f.root,'link'),process.platform==='win32'?'junction':'dir');
   // Snapshot also requires tracking; mark a source tracked before replacing its ancestor.
   mkdirSync(join(f.root,'sub'));writeFileSync(join(f.root,'sub','private.md'),'tracked');f.git('add','sub/private.md');rmSync(join(f.root,'sub'),{recursive:true});symlinkSync(outside,join(f.root,'sub'),process.platform==='win32'?'junction':'dir');
-  assert.equal((await f.call({action:'snapshot',paths:['sub/private.md']})).ok,false);
+  const mixed=await f.call({action:'snapshot',paths:['sub/private.md','source.md']});
+  assert.equal(mixed.ok,false);
+  assert.deepEqual(mixed.sources.map(s=>[s.path,s.state]),[['source.md','available'],['sub/private.md','unverifiable']]);
   linkSync(join(f.root,'source.md'),join(f.root,'hard.md'));f.git('add','hard.md');assert.equal((await f.call({action:'snapshot',paths:['hard.md']})).ok,false);
   rmSync(join(f.root,'.yhwh','memory'),{recursive:true});symlinkSync(outside,join(f.root,'.yhwh','memory'),process.platform==='win32'?'junction':'dir');
   await assert.rejects(f.call({action:'list'}),/Symlink/);

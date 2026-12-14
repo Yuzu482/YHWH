@@ -117,9 +117,17 @@ function validateRoleResultAtStage(value, role, {hostEvidenceResolver, submissio
   } catch(error) { return {ok:false,version:CONTRACT_VERSION,role,code:'role_schema_invalid',message:error.message}; }
 }
 
-export function resultDigest(value) {
+// Hash exactly the sanitized projection handed to the caller. In particular,
+// do not traverse the original a second time after validating its digest.
+export function projectRoleResult(value) {
+  const result = sanitizeResult(value);
   const stable = v => Array.isArray(v) ? v.map(stable) : v && typeof v==='object' ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])) : v;
-  return createHash('sha256').update(JSON.stringify(stable(sanitizeResult(value)))).digest('hex');
+  const resultSha256 = createHash('sha256').update(JSON.stringify(stable(result))).digest('hex');
+  return {result,resultSha256};
+}
+
+export function resultDigest(value) {
+  return projectRoleResult(value).resultSha256;
 }
 
 export const ROLE_SCHEMAS = Object.fromEntries(ROLES.map(role=>[role,roleResultSchema(role)]));

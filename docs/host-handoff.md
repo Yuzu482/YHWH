@@ -1,5 +1,9 @@
 # 宿主交接与审查材料 / Host handoff and review preparation
 
+需要在中断后恢复交接时，请参阅[消息确认与增量检查点](context-handoff.md#消息确认与增量检查点)和[按接收者分配预算](context-handoff.md#按接收者分配预算)。接收者确认消费消息后，仍需单独检查工件与宿主收据。
+
+For interrupted handoffs, see [receipts and incremental checkpoints](context-handoff.en.md#receipts-and-incremental-checkpoints) and [per-recipient budgets](context-handoff.en.md#per-recipient-budgets). After a recipient acknowledges a message, verify the artifact and host receipts separately.
+
 内部辅助器 `payload/pi-dispatch/scripts/host-handoff.mjs` 不新增 MCP 工具，不改变准入、配额或验收。已有 `apply_artifact` 仍只应用补丁；任务包 `verify.commands` 不是宿主执行授权。
 
 1. 收到真实完成事件后，用已知 requestId 和补丁 SHA-256 调用 `host-handoff-client.mjs candidate <identity.json> <new-candidate.json>`。仅查询该候选的 handoff 和结果页，校验连续 UTF-16 偏移、长度、结果摘要和补丁摘要；不读取历史 pending 列表，不轮询。输出文件独占创建，控制台只返回简要状态。

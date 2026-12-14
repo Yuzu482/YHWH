@@ -163,10 +163,10 @@ test('Netzach completion uses the same pure projection and enforces legacy final
 }));
 
 test('shared capacity module is carried into the WSL installer module graph',()=>{
-  const installer=readFileSync(resolve(root,'../../install/Install-PiKether.ps1'),'utf8');
+  const inputs=JSON.parse(readFileSync(resolve(root,'../../install/wsl-payload.json'),'utf8'));
   const provision=readFileSync(resolve(root,'../../install/provision-wsl.sh'),'utf8');
-  assert.match(installer,/extensions\\data-capacity\.js.*\/tmp\/pi-kether-install\/data-capacity\.js/);
-  assert.match(provision,/\/tmp\/pi-kether-install\/data-capacity\.js \/opt\/pi-kether\/extensions\/data-capacity\.js/);
+  assert.ok(inputs.package.includes('payload/pi-dispatch/extensions/data-capacity.js'));
+  assert.ok(provision.includes('"$stage/data-capacity.js" /opt/pi-kether/extensions/data-capacity.js'));
 });
 
 test('sync and async persistence count exact wrapper/digest/newline and leave no failed temp',async()=>withDir(async d=>{

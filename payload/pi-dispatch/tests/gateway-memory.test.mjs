@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {ChildProcess,execFileSync} from 'node:child_process';
+import {getEventListeners} from 'node:events';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {createGatewayApp} from '../scripts/gateway.mjs';
@@ -108,6 +109,46 @@ test('injection propagates prompt abort and reserves Git budget alongside memory
   assert.ok(Buffer.byteLength(result.context.join('\n'),'utf8')<=8192);
  }finally{memory.close();}
 });
+
+for(const [component,command] of [['gitContext','status'],['projectMemory','ls-files']]){
+ test(`${component} cancellation closes active Git before returning and allows retry`,async t=>{
+  const {root}=fixture(t);
+  await knowledge(root,'architecture','Architecture');
+  writeFileSync(join(root,'change.md'),'inventory');
+  const memory=createProjectMemoryContext({roots:[root]});
+  const task={role:'worker',objective:'architecture',context:[components([component])],readScope:['source.md','change.md']};
+  const controller=new AbortController(),reason=new Error('cancel this task');
+  const spawn=ChildProcess.prototype.spawn;
+  let child,abortedAt,closed=false;
+  // Keep a real Git process blocked on stdin, independent of repository size or Git speed.
+  const hook=t.mock.method(ChildProcess.prototype,'spawn',function(options){
+   if(options.file!=='git'||!options.args.includes(command)||child)return spawn.call(this,options);
+   child=this;
+   const result=spawn.call(this,{...options,args:['git','hash-object','--stdin']});
+   t.mock.method(this.stdin,'end',()=>this.stdin,{times:1});
+   this.once('close',()=>{closed=true;});
+   this.once('spawn',()=>{abortedAt=performance.now();controller.abort(reason);});
+   return result;
+  });
+  try{
+   await assert.rejects(memory.inject({cwd:root,task,access:'read',signal:controller.signal}),error=>error===reason);
+   assert.ok(performance.now()-abortedAt<5000,'cancellation waited for the 10s command timeout');
+   assert.ok(child?.killed,'the active Git process was not terminated');
+   assert.ok(closed,'cancellation returned before Git closed');
+   assert.equal(getEventListeners(controller.signal,'abort').length,0);
+   assert.equal(existsSync(join(root,'.yhwh','memory-index','refresh.lock')),false);
+   assert.equal(existsSync(join(root,'.yhwh','memory-index','index.json')),false);
+   hook.mock.restore();
+   const {signal}=new AbortController();
+   const retry=await memory.inject({cwd:root,task,access:'read',signal});
+   assert.equal(getEventListeners(signal,'abort').length,0);
+   assert.ok(retry.context.some(item=>item.includes(component==='gitContext'?'change.md':'Verified architecture reference')));
+  }finally{
+   if(child&&!closed)child.kill('SIGKILL');
+   memory.close();
+  }
+ });
+}
 
 test('injection gates reviewer/probe/none, authorizes every source, handles Chinese and enforces count/byte bounds',async t=>{
  const {root,git}=fixture(t);mkdirSync(join(root,'private'),{recursive:true});writeFileSync(join(root,'private','untracked.md'),'not an authorized Git source');git('add','private/untracked.md');git('commit','-qm','include snapshot source');

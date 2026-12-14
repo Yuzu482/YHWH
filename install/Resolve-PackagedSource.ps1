@@ -58,7 +58,7 @@ $expected=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIg
 $entries=@(Get-ReleaseSourceFiles -SourceRoot $source -IsolatedGit)
 Test-ReleaseSourceBytes -SourceRoot $source -Files $entries -FilesRoot $source -IsolatedGit
 foreach($entry in $entries){if(-not $expected.Add($entry.relative)){throw 'Duplicate source package path.'}}
-foreach($required in @('install/Install-PiKether.ps1','install/HostRuntimeSecurity.ps1','install/HostPolicyPreservation.ps1','install/assert-existing-plugin.mjs','install/provision-wsl.sh','install/check-pi-downgrade.py','payload/pi-dispatch/scripts/sdk-tree-integrity.mjs','payload/pi-dispatch/scripts/check-pi-runtime-tree.mjs','payload/pi-dispatch/scripts/pi-151-home.mjs','payload/pi-dispatch/extensions/data-capacity.js','licenses/pi-1.5.1-MIT.txt')){
+foreach($required in @('install/Install-PiKether.ps1','install/HostRuntimeSecurity.ps1','install/HostPolicyPreservation.ps1','install/WslPayload.ps1','install/wsl-payload.json','install/receive-wsl.sh','install/assert-existing-plugin.mjs','install/provision-wsl.sh','install/check-pi-downgrade.py','payload/pi-dispatch/scripts/sdk-tree-integrity.mjs','payload/pi-dispatch/scripts/check-pi-runtime-tree.mjs','payload/pi-dispatch/scripts/pi-151-home.mjs','payload/pi-dispatch/extensions/data-capacity.js','licenses/pi-1.5.1-MIT.txt')){
   if(-not $expected.Contains($required)){throw 'Admitted source is missing a required Pi runtime file.'}
 }
 if(-not $expected.Add('build-provenance.json')){throw 'Provenance path collides with source.'}

@@ -79,6 +79,7 @@ export function createTaskMonitor({ gatewayInstanceId, maxEntries = 512, createH
   const waiters = new Map();
   let waiterCount = 0;
   let closed = false;
+  let disposed = false;
   let resultBytes = 0;
   const reservations=new Map();
   let retryCursor=0;
@@ -92,7 +93,7 @@ export function createTaskMonitor({ gatewayInstanceId, maxEntries = 512, createH
     for (const waiter of pending) waiter.finish(snapshot);
   }
   function persistTerminal(record) {
-    if (typeof persistResult !== 'function' || record.persisted || record.result == null || record.persistencePending) return null;
+    if (disposed || typeof persistResult !== 'function' || record.persisted || record.result == null || record.persistencePending) return null;
     const revision=record.result;
     const finish=value=>{
       if(record.result!==revision)return;
@@ -109,8 +110,13 @@ export function createTaskMonitor({ gatewayInstanceId, maxEntries = 512, createH
       if(value && typeof value.then==='function') {
         const pending=Promise.resolve(value).then(finish,error=>{if(record.result===revision&&error?.code==='PI_RESULT_OVERSIZED')record.oversized=true;finish(false);}).finally(()=>{
           record.persistencePending=null;
-          if(record.result!==revision && !closed)persistTerminal(record);
+          // Intake can close while the host replaces a pending candidate with
+          // its verified result. Chain that accepted revision into drain's
+          // bounded wait. Only final disposal prevents a successor write.
+          const successor = record.result!==revision && record.result!=null
+            ? persistTerminal(record) : null;
           trim();
+          return successor;
         });
         record.persistencePending=pending;
         return pending;
@@ -395,6 +401,7 @@ export function createTaskMonitor({ gatewayInstanceId, maxEntries = 512, createH
 
   function close() {
     closed=true;
+    disposed=true;
     for (const [requestId, pending] of waiters) for (const waiter of [...pending]) waiter.finish({ok:false,ready:false,requestId,code:'MONITOR_CLOSED'});
     if(maintenanceTimer) clearInterval(maintenanceTimer);
     for (const record of records.values()) {

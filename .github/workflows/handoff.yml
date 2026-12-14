@@ -1,0 +1,112 @@
+name: Verify handoff semantics and performance
+on:
+  push:
+    branches: [main]
+    paths: &handoff-paths
+      - '.github/workflows/handoff.yml'
+      - 'proofs/**'
+      - 'payload/pi-dispatch/package*.json'
+      - 'payload/pi-dispatch/extensions/**'
+      - 'payload/pi-dispatch/scripts/*handoff*'
+      - 'payload/pi-dispatch/scripts/*memory*'
+      - 'payload/pi-dispatch/scripts/*scope*'
+      - 'payload/pi-dispatch/scripts/*policy*'
+      - 'payload/pi-dispatch/scripts/*receipt*'
+      - 'payload/pi-dispatch/scripts/*budget*'
+      - 'payload/pi-dispatch/scripts/*permission*'
+      - 'payload/pi-dispatch/scripts/*authorization*'
+      - 'payload/pi-dispatch/scripts/*ledger*'
+      - 'payload/pi-dispatch/scripts/*check*'
+      - 'payload/pi-dispatch/scripts/dispatch.mjs'
+      - 'payload/pi-dispatch/scripts/gateway.mjs'
+      - 'payload/pi-dispatch/scripts/git-diff-context.mjs'
+      - 'payload/pi-dispatch/scripts/host-evidence-state.mjs'
+      - 'payload/pi-dispatch/scripts/task-*.mjs'
+      - 'payload/pi-dispatch/scripts/worker-enforcement.mjs'
+      - 'payload/pi-dispatch/scripts/worker-runtime/**'
+      - 'payload/pi-dispatch/scripts/wsl-sandbox.mjs'
+      - 'payload/pi-dispatch/tests/*handoff*'
+      - 'payload/pi-dispatch/tests/*memory*'
+      - 'payload/pi-dispatch/tests/*scope*'
+      - 'payload/pi-dispatch/tests/*vectors*'
+      - 'payload/pi-dispatch/tests/context-*'
+      - 'payload/pi-dispatch/tests/contract-fixtures.mjs'
+      - 'payload/pi-dispatch/tests/fixtures/**'
+      - 'payload/pi-dispatch/tests/gateway-lifecycle.test.mjs'
+      - 'payload/pi-dispatch/tests/result-pressure.test.mjs'
+      - 'payload/pi-dispatch/tests/role-contract.test.mjs'
+      - 'payload/pi-dispatch/tests/session-reclamation.test.mjs'
+      - 'payload/pi-dispatch/tests/task-monitor.test.mjs'
+      - 'payload/pi-dispatch/tests/task-packet-guidance.test.mjs'
+      - 'payload/pi-dispatch/tests/wsl-sandbox.test.mjs'
+  pull_request:
+    paths: *handoff-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: handoff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.23.1'
+      - name: Prepare the pinned Lean distribution in runner temporary storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/lean-4.36.0-linux.tar.zst"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+            'https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst' \
+            --output "$archive"
+          printf '%s  %s\n' '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb' "$archive" | sha256sum --check -
+          tar --zstd --extract --file "$archive" --directory "$RUNNER_TEMP"
+      - name: Check compiled theorem dependencies and compare Lean with JavaScript offline
+        shell: bash
+        run: node proofs/check.mjs "$RUNNER_TEMP/lean-4.36.0-linux/bin/lean"
+
+  prompt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: payload/pi-dispatch
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.23.1'
+      - name: Verify runtime isolation before installing any dependencies
+        run: node --test tests/handoff-isolation.test.mjs
+      - name: Benchmark host prompt compilation without Lean or models
+        run: node tests/handoff-performance.mjs --budget --ci > "$RUNNER_TEMP/handoff-performance.json"
+      - name: Retain timing distributions
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: handoff-performance-${{ github.sha }}
+          path: ${{ runner.temp }}/handoff-performance.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Install locked dependencies for integration tests
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise handoff, permission, memory and receipt contracts
+        run: |
+          node --test --test-concurrency=1 \
+            tests/handoff-{context,budget,checkpoint}.test.mjs tests/handoff-checkpoint-sqlite.mjs \
+            tests/context-*.test.mjs tests/stage-handoff.test.mjs tests/task-handoff.test.mjs \
+            tests/task-packet-guidance.test.mjs tests/host-handoff-session.test.mjs \
+            tests/gateway-lifecycle.test.mjs tests/result-pressure.test.mjs \
+            tests/role-contract.test.mjs tests/session-reclamation.test.mjs tests/task-monitor.test.mjs \
+            tests/vector-memory*.test.mjs tests/wsl-sandbox.test.mjs

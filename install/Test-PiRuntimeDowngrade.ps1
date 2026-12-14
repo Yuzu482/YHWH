@@ -92,7 +92,7 @@ try{
  $wslPackage=Join-Path $wslRoot 'package.json';[IO.File]::WriteAllText($wslPackage,'{"dependencies":{"@earendil-works/pi-coding-agent":"1.5.1","pi-lsp-extension":"1.3.0","custom-provider":"1.0.0"}}')
  & $python $guard $wslRoot '1.5.1' 2>&1 | Out-Null;Check ($LASTEXITCODE -ne 0) 'WSL custom dependencies are preserved'
  $scriptText=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'provision-wsl.sh') -Raw
- $guardAt=$scriptText.IndexOf('python3 /tmp/pi-kether-install/check-pi-downgrade.py');$treeAt=$scriptText.IndexOf('/opt/node/bin/node /tmp/pi-kether-install/check-pi-runtime-tree.mjs');$aptAt=$scriptText.IndexOf('apt-get update')
+ $guardAt=$scriptText.IndexOf('python3 "$stage/check-pi-downgrade.py"');$treeAt=$scriptText.IndexOf('/opt/node/bin/node "$stage/check-pi-runtime-tree.mjs"');$aptAt=$scriptText.IndexOf('apt-get update')
  Check ($guardAt -ge 0 -and $treeAt -gt $guardAt -and $aptAt -gt $treeAt) 'WSL version and dependency-tree guards run before package provisioning'
  $node=(Get-Command node.exe -CommandType Application -ErrorAction Stop|Select-Object -First 1 -ExpandProperty Source)
  $treeGuard=Join-Path $repo 'payload/pi-dispatch/scripts/check-pi-runtime-tree.mjs'

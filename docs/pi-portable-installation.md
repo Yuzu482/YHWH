@@ -45,6 +45,14 @@ pwsh -NoProfile -File .\Workflow.ps1 -Action Build
 
 也可直接使用 `.\Install.cmd -ConfigFile .\install.config.json`。该入口支持 `-PlanOnly` 只读预览及 `-SkipWsl` 跳过 WSL 配置。启用 Tunnel 时按下面的流程填写已有连接的参数。
 
+### WSL 批量传输
+
+启用 WSL 时，安装器先检查 Windows 的 `tar.exe` 和 Ubuntu 的 Bash、tar、gzip、sha256sum 等工具。它按 [文件清单](../install/wsl-payload.json) 将当前 49 个文件打成一个压缩包，通过一次 `wsl.exe` 调用写入标准输入，无需挂载 Windows 磁盘。发行版预检和安装后的终止操作另行执行。
+
+接收端在独立临时目录中检查长度和整包 SHA-256，解包一次，再核对文件数量、类型和每个文件的 SHA-256。校验通过后才启动 `provision-wsl.sh`。成功或报错退出时会清理临时目录。传输失败不会回滚先前的 Windows 安装步骤。
+
+在源码目录运行 `python install/Test-WslPayload.py` 可用 PowerShell 7 和 tar 检查传输，无需启动 WSL。Linux 测试还会用无安装操作的替身脚本检查接收和清理。
+
 ## Secure MCP Tunnel
 
 准备有效的 Tunnel 和受当前用户保护的运行时密钥文件。配置引用路径，密钥留在宿主。

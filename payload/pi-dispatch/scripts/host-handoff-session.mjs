@@ -7,6 +7,8 @@ import {inspectPrimaryPacket,runtimePreflight} from './runtime-preflight.mjs';
 import {validateKetherInvocation} from './dispatch.mjs';
 import {inspectReviewPacketBudget,T1_REVIEW_BUDGET} from '../extensions/review-contract.js';
 import {inspectCheckCoverage} from './check-coverage.mjs';
+import {createHandoffStream} from './handoff-checkpoint.mjs';
+export {createHandoffStream};
 
 const fail = message => {throw new Error(message);};
 const clone = value => structuredClone(value);
@@ -41,6 +43,24 @@ export function resumeStage(checkpoint,input) {
   for(const key of ['version','requestId','workspaceSha256','anchorSha256','parentRunId','artifactSha256','inputSha256'])
     if(checkpoint?.[key]!==expected[key])fail('Stale or mismatched resume checkpoint: '+key);
   return expected; // Never trust a persisted stage, acceptance flag or cached approval.
+}
+
+// Recompute the original stage binding, including task, scopes, captures and
+// current sources. Recipient and model come from the host, never the summary.
+export function createStageHandoff(input, route, resume) {
+  return createHandoffStream(() => {
+    const stage = stageSummary(input);
+    const {recipient,phaseIndex,model} = route ?? {};
+    const {role:sender, handoff} = input.request.task ?? {};
+    if (handoff?.phaseIndex !== undefined && phaseIndex !== undefined && phaseIndex !== handoff.phaseIndex) {
+      fail('Handoff stream phase mismatch');
+    }
+    return {
+      parentRunId:stage.parentRunId, runAnchorSha256:stage.anchorSha256,
+      workspaceSha256:stage.workspaceSha256, phaseIndex:phaseIndex ?? handoff?.phaseIndex,
+      sender, recipient, model, sourceSha256:stage.inputSha256,
+    };
+  }, resume);
 }
 
 export function reviewReadiness(input,options) {
