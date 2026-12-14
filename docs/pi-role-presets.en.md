@@ -2,6 +2,14 @@
 
 [简体中文](pi-role-presets.md)
 
+## The Tree of Life and the roles
+
+The YHWH mark borrows the shape of the Kabbalistic Tree of Life. Its ten nodes represent ten responsibilities in this project. The primary host keeps the two roles shown in russet. Kether retains intent and authorization, and Tifereth coordinates execution. The other eight nodes represent dispatchable Pi roles. The connecting lines are decorative. Each task determines the actual order and permissions.
+
+![Tree of Life role map. The primary host retains intent, authorization, and coordination. The table below lists the eight Pi roles and their access levels.](../.readme-assets/roles-en.svg)
+
+## Dispatch and access
+
 YHWH provides fixed Pi presets for eight Kether subagent roles. The gateway validates the role, model, access level, and tool ceiling before explicitly loading the controlled Pi extension and passing the role ID. The extension adds only a concise, actionable card for the selected canonical role to the system prompt; it injects no other role cards and grants no permissions. Dispatch uses `--no-skills` to disable automatic skill discovery and does not read arbitrary project or user `SKILL.md` files. Project or user `.pi/presets.json` files are not used on this dispatch path.
 
 WSL read and workspace-write tasks submit one structured result through the controlled `yhwh_submit_result` tool; the gateway deterministically validates the canonical JSON. No-access tasks, including the reviewer, retain the single-line `KETHER_RESULT_JSON=` final envelope. Role-card instructions alone do not guarantee compliance; malformed results are rejected.
