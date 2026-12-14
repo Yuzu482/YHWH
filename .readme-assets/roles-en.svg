@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" role="img" aria-label="YHWH">
+<title>YHWH · Tree of Life role map</title>
+<rect width="1000" height="700" fill="#faf7ef"/>
+<rect x="10" y="10" width="980" height="680" fill="none" stroke="#9b783e"/>
+<g transform="translate(500 350) scale(1.65)"><path fill="none" stroke="#28251e" stroke-width="1.9" d="M0 -149L78 -106M0 -149L-78 -106M0 -149L0 13M78 -106L-78 -106M78 -106L0 13M78 -106L78 -29M-78 -106L0 13M-78 -106L-78 -29M78 -29L-78 -29M78 -29L0 13M78 -29L78 55M-78 -29L0 13M-78 -29L-78 55M0 13L78 55M0 13L0 97M0 13L-78 55M78 55L-78 55M78 55L0 97M78 55L0 149M-78 55L0 97M-78 55L0 149M0 97L0 149"/><g transform="translate(0 -149)">
+  <circle r="15" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="11.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <path fill="#9c7537" d="m0-8 6 8-6 8-6-8Z"/></g>
+<g transform="translate(78 -106)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#997339"/></g>
+<g transform="translate(-78 -106)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#28251e"/></g>
+<g transform="translate(78 -29)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#997339"/></g>
+<g transform="translate(-78 -29)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#28251e"/></g>
+<g transform="translate(0 13)">
+  <circle r="21" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="17.5" fill="#28251e" stroke="#997339" stroke-width="1.1"/>
+  <path fill="#f8e1a5" d="M0-15 2-4 9-9 4-2 15 0 4 2 9 9 2 4 0 15-2 4-9 9-4 2-15 0-4-2-9-9-2-4Z"/></g>
+<g transform="translate(78 55)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#28251e"/></g>
+<g transform="translate(-78 55)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#997339"/></g>
+<g transform="translate(0 97)">
+  <circle r="13" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="9.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="5.4" fill="#28251e"/></g>
+<g transform="translate(0 149)">
+  <circle r="15" fill="#faf7ef" stroke="#28251e" stroke-width="1.8"/>
+  <circle r="11.5" fill="#faf7ef" stroke="#997339" stroke-width="1.1"/>
+  <circle r="7" fill="#2c281f"/><path d="M-7 0H7M0-7V7" stroke="#faf7ef" stroke-width="1.2"/></g></g>
+<g font-family="Baskerville,'Times New Roman','Songti SC',SimSun,serif"><g>
+<text text-anchor="middle" fill="#823d30" x="500" y="47" font-size="32" font-weight="600">Kether</text>
+<text text-anchor="middle" x="500" y="75" font-size="23" fill="#675332">Intent &amp; authorization</text></g>
+<g><path d="M654.7 175.10000000000002H715" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="start" fill="#27241c" x="732" y="170.10000000000002" font-size="32" font-weight="600">Chochmah</text>
+<text text-anchor="start" x="732" y="198.10000000000002" font-size="23" fill="#675332">Planning</text></g>
+<g><path d="M345.3 175.10000000000002H285" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="end" fill="#27241c" x="268" y="170.10000000000002" font-size="32" font-weight="600">Binah</text>
+<text text-anchor="end" x="268" y="198.10000000000002" font-size="23" fill="#675332">Clarification</text></g>
+<g><path d="M654.7 302.15H715" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="start" fill="#27241c" x="732" y="297.15" font-size="32" font-weight="600">Chesed</text>
+<text text-anchor="start" x="732" y="325.15" font-size="23" fill="#675332">Implementation</text></g>
+<g><path d="M345.3 302.15H285" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="end" fill="#27241c" x="268" y="297.15" font-size="32" font-weight="600">Geburah</text>
+<text text-anchor="end" x="268" y="325.15" font-size="23" fill="#675332">Review</text></g>
+<g><path d="M460 371.45H285" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="end" fill="#823d30" x="268" y="366.45" font-size="32" font-weight="600">Tifereth</text>
+<text text-anchor="end" x="268" y="394.45" font-size="23" fill="#675332">Coordination</text></g>
+<g><path d="M654.7 440.75H715" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="start" fill="#27241c" x="732" y="435.75" font-size="32" font-weight="600">Netzach</text>
+<text text-anchor="start" x="732" y="463.75" font-size="23" fill="#675332">Verification</text></g>
+<g><path d="M345.3 440.75H285" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="end" fill="#27241c" x="268" y="435.75" font-size="32" font-weight="600">Hod</text>
+<text text-anchor="end" x="268" y="463.75" font-size="23" fill="#675332">Risk assessment</text></g>
+<g><path d="M526 510.04999999999995H715" stroke="#9b783e" stroke-width="1.4" stroke-dasharray="3 5"/>
+<text text-anchor="start" fill="#27241c" x="732" y="505.04999999999995" font-size="32" font-weight="600">Yesod</text>
+<text text-anchor="start" x="732" y="533.05" font-size="23" fill="#675332">Task intake</text></g>
+<g>
+<text text-anchor="middle" fill="#27241c" x="500" y="649" font-size="32" font-weight="600">Malkuth</text>
+<text text-anchor="middle" x="500" y="677" font-size="23" fill="#675332">Research</text></g></g>
+<g transform="translate(200 63) scale(.76)"><g fill="none" stroke="#9b793f" stroke-width="1.2" stroke-linecap="round">
+  <path d="M0 0C17-2 28-18 42-14S43 6 36 0C30-6 39-10 40-6M22-8C35-13 45 10 77-2l38-2"/>
+  <path d="M2 0C13 1 25 9 34 6M50-1C57-15 71-12 65-6S59-8 62-8"/>
+  <path fill="#9b793f" stroke="none" d="M1-1Q10-22 20-17 16-6 1-1M9-3Q16-14 29-13 25-7 9-3M19 3Q34-3 39 6 31 10 19 3M47 1Q52-6 55-14 45-12 47 1M66 1Q78-12 90-6 81-1 66 1"/>
+  <circle cx="120" cy="-4" r="1.7" fill="#9b793f"/>
+</g><g transform="scale(-1 1)"><g fill="none" stroke="#9b793f" stroke-width="1.2" stroke-linecap="round">
+  <path d="M0 0C17-2 28-18 42-14S43 6 36 0C30-6 39-10 40-6M22-8C35-13 45 10 77-2l38-2"/>
+  <path d="M2 0C13 1 25 9 34 6M50-1C57-15 71-12 65-6S59-8 62-8"/>
+  <path fill="#9b793f" stroke="none" d="M1-1Q10-22 20-17 16-6 1-1M9-3Q16-14 29-13 25-7 9-3M19 3Q34-3 39 6 31 10 19 3M47 1Q52-6 55-14 45-12 47 1M66 1Q78-12 90-6 81-1 66 1"/>
+  <circle cx="120" cy="-4" r="1.7" fill="#9b793f"/>
+</g></g></g>
+<g transform="translate(800 63) scale(.76)"><g fill="none" stroke="#9b793f" stroke-width="1.2" stroke-linecap="round">
+  <path d="M0 0C17-2 28-18 42-14S43 6 36 0C30-6 39-10 40-6M22-8C35-13 45 10 77-2l38-2"/>
+  <path d="M2 0C13 1 25 9 34 6M50-1C57-15 71-12 65-6S59-8 62-8"/>
+  <path fill="#9b793f" stroke="none" d="M1-1Q10-22 20-17 16-6 1-1M9-3Q16-14 29-13 25-7 9-3M19 3Q34-3 39 6 31 10 19 3M47 1Q52-6 55-14 45-12 47 1M66 1Q78-12 90-6 81-1 66 1"/>
+  <circle cx="120" cy="-4" r="1.7" fill="#9b793f"/>
+</g><g transform="scale(-1 1)"><g fill="none" stroke="#9b793f" stroke-width="1.2" stroke-linecap="round">
+  <path d="M0 0C17-2 28-18 42-14S43 6 36 0C30-6 39-10 40-6M22-8C35-13 45 10 77-2l38-2"/>
+  <path d="M2 0C13 1 25 9 34 6M50-1C57-15 71-12 65-6S59-8 62-8"/>
+  <path fill="#9b793f" stroke="none" d="M1-1Q10-22 20-17 16-6 1-1M9-3Q16-14 29-13 25-7 9-3M19 3Q34-3 39 6 31 10 19 3M47 1Q52-6 55-14 45-12 47 1M66 1Q78-12 90-6 81-1 66 1"/>
+  <circle cx="120" cy="-4" r="1.7" fill="#9b793f"/>
+</g></g></g>
+</svg>

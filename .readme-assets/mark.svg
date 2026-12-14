@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-196 -196 392 392" role="img" aria-label="YHWH">
+<title>YHWH · Tree of Life</title>
+<circle r="191" fill="#faf7ef" stroke="#98763e" stroke-width="9"/>
+<path fill="none" stroke="#28251e" stroke-width="8" d="M0 -149L78 -106M0 -149L-78 -106M0 -149L0 13M78 -106L-78 -106M78 -106L0 13M78 -106L78 -29M-78 -106L0 13M-78 -106L-78 -29M78 -29L-78 -29M78 -29L0 13M78 -29L78 55M-78 -29L0 13M-78 -29L-78 55M0 13L78 55M0 13L0 97M0 13L-78 55M78 55L-78 55M78 55L0 97M78 55L0 149M-78 55L0 97M-78 55L0 149M0 97L0 149"/><g transform="translate(0 -149)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(78 -106)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 -106)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(78 -29)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 -29)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 13)">
+  <circle r="25" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="14" fill="#997339"/></g>
+<g transform="translate(78 55)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 55)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 97)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 149)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+</svg>

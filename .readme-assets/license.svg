@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="32" viewBox="0 0 124 32" role="img" aria-label="Apache 2.0">
+<title>Apache 2.0</title>
+<path d="M4 1H119l4 4v22l-4 4H4l-3-4V5Z" fill="#faf7ef" stroke="#987843" stroke-width="1"/>
+<path d="M12 3v17m-5 0h10M3 7l9-2 9 2M5 7l-3 8h6L5 7m14 0-3 8h6l-3-8" transform="translate(12 7) scale(.74)" stroke="#795b2e" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="74" y="21" font-family="Baskerville,Georgia,'Songti SC',SimSun,serif" font-size="15" font-weight="600" text-anchor="middle" fill="#27241f">Apache 2.0</text>
+</svg>

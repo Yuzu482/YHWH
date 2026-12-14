@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>YHWH · Scope Planner</title>
+<style>
+:root{color-scheme:light;--ink:#27231d;--sub:#655e50;--line:#d9d0bc;--gold:#947039;--paper:#faf7ef;--warn:#873928;
+--serif:Baskerville,'Iowan Old Style','Palatino Linotype',Georgia,'Songti SC',SimSun,serif;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button,.toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+button{background:transparent;border:1px solid #cabc9f;border-radius:2px;min-height:38px;padding:7px 13px;font-size:14px;font-weight:600}
+button svg,.icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+button:hover:not(:disabled){background:#f0e9d7;color:#563915;border-color:#a38954}
+button:disabled{cursor:default;opacity:.42}
+:focus-visible{outline:3px solid #996738;outline-offset:2px}
+.primary{color:white;background:var(--ink);border-color:var(--ink)}
+.primary:hover:not(:disabled){color:white;background:#514433;border-color:#514433}
+.plain{background:transparent;border-color:transparent;padding-inline:7px;color:var(--sub)}
+#jump{display:none}
+.shell{max-width:1256px;margin:auto;padding:0 38px}
+header{border-top:3px solid var(--ink)}
+header .shell,.brand,.tools,.title,.paneHead,.minor,footer,.colheads,.row,.switch,.panelActions{display:flex;align-items:center}
+header .shell,.title,.paneHead,.minor,footer,.panelActions{justify-content:space-between}
+header .shell{height:78px;gap:15px;border-bottom:1px solid #bda87f}
+.brand{gap:11px;font:600 25px var(--serif);letter-spacing:3px}
+.brand svg{height:50px;width:50px}
+.local{font:14px var(--serif);color:var(--sub);display:flex;align-items:center;gap:7px;font-weight:500;letter-spacing:0;margin-left:6px;border-left:1px solid var(--line);padding-left:16px}
+.dot{width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+.tools{gap:9px;flex-wrap:wrap}
+.title{gap:16px;margin:40px 0 32px;align-items:flex-end}
+h1{font:500 clamp(36px,4.2vw,54px)/1.18 var(--serif);letter-spacing:-.03em}
+:lang(zh-CN) h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:.09em;font-weight:600}
+.title h1:after{display:block;content:"";height:1px;width:78px;margin-top:14px;background:var(--gold)}
+.title p{margin-top:9px;color:var(--sub);font-size:15px}
+.board{background:transparent;display:grid;grid-template-columns:53fr 47fr;border-block:4px double #8d754f}
+section{min-width:0}
+.editor{padding:26px 34px 28px 2px}
+.paneHead{gap:9px;min-height:36px;flex-wrap:wrap}
+h2{font:600 25px/1.3 var(--serif);letter-spacing:.015em}
+:lang(zh-CN) h2{font-size:21px;letter-spacing:.06em}
+h2:before{content:"◆";font-size:11px;vertical-align:middle;color:var(--gold);margin-right:10px}
+.toggle{gap:8px;font-size:13px;color:var(--sub);user-select:none}
+.toggle input{margin:0;appearance:none;width:30px;height:18px;border-radius:12px;background:#8a8171;position:relative;cursor:pointer}
+.toggle input:before{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:#fffdf6;border-radius:100%}
+.toggle input:checked{background:#795b2b}
+.toggle input:checked:before{transform:translateX(12px)}
+.colheads,.row{display:grid;grid-template-columns:26px minmax(85px,1fr) minmax(120px,2fr) 82px;gap:9px}
+.colheads{color:var(--sub);font-size:13px;font-weight:600;padding:22px 0 9px;border-bottom:1px solid var(--line)}
+.row{position:relative;min-height:67px;border-bottom:1px solid var(--line);padding:11px 0}
+.seq,.chip b{font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+.seq{color:#796039}
+.row input,.row textarea,.dialogText{width:100%;min-width:0;display:block;font-size:14px;border:1px solid #dfd5c2;background:#fffcf6;line-height:21px;padding:9px;border-radius:2px}
+.row input{font-weight:600;text-overflow:ellipsis}
+.row textarea{font:13px/21px var(--mono);height:41px;resize:vertical;max-height:180px;overflow-wrap:anywhere}
+.row textarea:disabled{background:#eee8d9;color:var(--sub);cursor:default;resize:none}
+.row input:focus,.row textarea:focus{background:#fff}
+.row.bad input,.row.bad textarea{border-color:#9e4935}
+.rowTools{display:flex;align-items:center;justify-content:flex-end}
+.rowTools button{width:28px;padding:0;min-height:34px;color:#756647}
+.rowTools .remove:hover:not(:disabled){color:#833326;background:#f5eae2;border-color:#d5aca3}
+.rowTools .read.active{color:#704509;background:#ede1c7}
+.minor{margin-top:18px;gap:10px;flex-wrap:wrap}
+.minor .add{color:var(--ink);border-color:#a68f63}
+.note,footer{font-size:13px;line-height:1.65;color:var(--sub)}
+.note{margin-top:19px;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:.94em}
+.result{display:flex;flex-direction:column;background:#f4efe3;border-left:1px solid var(--line)}
+.outputHead{padding:27px 28px 0}
+#summary{font-size:13px;color:#65583e;font-weight:500}
+#drawing{margin:16px 0 0;max-height:500px;overflow:auto;min-height:180px;border-block:1px solid var(--line);background:#f9f6ed}
+#flow{display:flex;gap:32px;align-items:flex-start;justify-content:safe center;min-width:100%;width:max-content;padding:26px 28px 31px}
+.wave{width:183px;position:relative}
+.wave:not(:first-child):before{position:absolute;content:'→';left:-27px;top:-4px;color:var(--gold);font:21px system-ui}
+.waveTitle{display:flex;align-items:center;gap:8px;color:#624a26;font-size:13px;font-weight:700;margin-bottom:14px}
+.waveTitle span:before{content:"("}.waveTitle span:after{content:")"}
+.waveTitle span{font:italic 15px var(--serif);color:var(--sub)}
+.chip{display:flex;align-items:center;gap:10px;color:var(--ink);background:#fffcf6;border:1px solid #c9b897;border-radius:1px;padding:12px 13px;font-size:15px;font-weight:550;overflow-wrap:anywhere}
+.chip+.chip{margin-top:9px}
+.chip b{border-radius:50%;width:27px;height:27px;line-height:25px;border:1px solid #b49963;color:#695333;text-align:center;flex:none}
+.wave:first-child .chip{border-left:3px solid var(--gold)}
+.wave:first-child .chip b{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#flow.single .wave{width:min(355px,65vw)}
+#explain{padding:20px 28px;max-height:310px;overflow:auto}
+.story{display:flex;gap:12px;align-items:flex-start;font-size:14px;overflow-wrap:anywhere}
+.story+.story{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
+.story .icon{color:var(--warn);background:#f0ddd2;width:30px;height:30px;padding:6px;border-radius:50%}
+.story.good .icon{background:#e1e5d5;color:#465233}
+.story strong{display:block;color:var(--warn);margin:3px 0 5px}
+.story.good strong{color:#465233}
+.story p{color:var(--sub);line-height:1.6}
+.story code{font-size:13px}
+#solve{color:#72471a;border:0;background:none;text-decoration:underline;text-underline-offset:4px;gap:5px;white-space:normal;text-align:left;padding:3px 0;min-height:28px;margin-top:6px}
+.panelActions{margin-top:auto;padding:0 28px 24px;gap:10px;flex-wrap:wrap}
+.panelActions .plain{color:#634822}
+footer{gap:22px;margin:18px 0 38px;align-items:start}
+footer span:last-child{white-space:nowrap}
+[hidden]{display:none!important}
+#error{color:var(--warn);font-size:14px;overflow-wrap:anywhere;max-width:80ch;margin-bottom:14px}
+dialog{padding:25px;border:1px solid var(--line);border-radius:3px;color:var(--ink);background:var(--paper);width:min(91vw,570px)}
+dialog::backdrop{background:#201b1570}
+.dialogText{font:13px/1.6 var(--mono);resize:vertical;height:min(420px,52vh);min-height:140px;margin:15px 0}
+::selection{background:#e6d4a8;color:var(--ink)}
+@media(max-width:530px){dialog{padding:16px}dialog button{font-size:13px;padding-inline:8px}}
+#status{font-size:13px;color:#466042}
+@media(max-width:1060px){.shell{padding-inline:22px}.board{grid-template-columns:55fr 45fr}.editor,.outputHead,#explain,.panelActions{padding-inline:19px}.wave{width:150px}#flow{padding-inline:16px;gap:30px}.colheads,.row{gap:6px;grid-template-columns:21px minmax(75px,1fr) minmax(105px,1.85fr) 82px}}
+@media(max-width:880px){#jump{display:inline-flex;background:var(--ink);color:white;border-color:var(--ink)}.shell{max-width:724px}.board{display:block}.result{border:0;border-top:1px solid var(--line)}.title{align-items:start;flex-direction:column;margin:26px 0 20px}.editor,.outputHead{padding-top:20px}.wave{width:195px}.local{display:none}}
+@media(max-width:530px){.shell{padding-inline:13px}header .shell{height:60px}.brand{font-size:18px;gap:7px}.brand svg{width:32px;height:32px}.editor,.outputHead,#explain,.panelActions{padding-inline:15px}.colheads{display:none}#rows{margin-top:11px;border-top:1px solid var(--line)}.row{grid-template-columns:22px 1fr 85px;gap:6px}.row textarea{grid-column:2/4;grid-row:2}.row input{grid-column:2}.row input,.row textarea{padding:6px 8px;height:35px}.rowTools{grid-row:1;grid-column:3}.title .tools{gap:5px}.title .tools button{font-size:13px}button{padding-inline:10px}.wave{width:130px}#flow{padding:19px 12px;gap:26px}.chip{padding:9px;gap:7px}.wave:not(:first-child):before{left:-23px}.title p{font-size:14px}.panelActions{gap:2px}footer{display:block}footer span:last-child{display:block;margin-top:8px}.note{margin-top:12px}}
+@media(max-width:355px){.wave{width:114px}.title .tools button{padding-inline:6px;font-size:13px}.title .tools button svg{display:none}.panelActions button{font-size:13px;padding-inline:6px}}
+@media(prefers-reduced-motion:no-preference){button,.toggle input:before{transition:background-color .14s,transform .14s}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+  <div class="brand">
+    <!-- BEGIN mark -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-196 -196 392 392" role="img" aria-label="YHWH">
+<title>YHWH · Tree of Life</title>
+<circle r="191" fill="#faf7ef" stroke="#98763e" stroke-width="9"/>
+<path fill="none" stroke="#28251e" stroke-width="8" d="M0 -149L78 -106M0 -149L-78 -106M0 -149L0 13M78 -106L-78 -106M78 -106L0 13M78 -106L78 -29M-78 -106L0 13M-78 -106L-78 -29M78 -29L-78 -29M78 -29L0 13M78 -29L78 55M-78 -29L0 13M-78 -29L-78 55M0 13L78 55M0 13L0 97M0 13L-78 55M78 55L-78 55M78 55L0 97M78 55L0 149M-78 55L0 97M-78 55L0 149M0 97L0 149"/><g transform="translate(0 -149)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(78 -106)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 -106)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(78 -29)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 -29)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 13)">
+  <circle r="25" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="14" fill="#997339"/></g>
+<g transform="translate(78 55)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(-78 55)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 97)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+<g transform="translate(0 149)">
+  <circle r="18" fill="#faf7ef" stroke="#28251e" stroke-width="7"/>
+  <circle r="8" fill="#28251e"/></g>
+</svg>
+<!-- END mark -->
+    <span aria-hidden="true">YHWH</span><span class="local"><i class="dot"></i><span data-i="offline"></span></span>
+  </div>
+  <div class="tools"><button id="language" class="plain"></button><button id="import" data-i="import" data-icon="upload"></button><input id="file" type="file" accept=".json,application/json" hidden></div>
+</div></header>
+<main class="shell">
+  <div class="title"><div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+    <div class="tools"><button class="plain" id="reset" data-i="reset" data-icon="reset"></button><button id="save" data-i="save" data-icon="download"></button><button id="jump" data-i="jump"></button></div>
+  </div>
+  <p role="alert" id="error" hidden></p>
+  <div class="board">
+    <section class="editor" aria-labelledby="editTitle">
+      <div class="paneHead"><h2 id="editTitle" data-i="tasks"></h2><label class="toggle"><input type="checkbox" id="sensitive" role="switch"><span data-i="sensitive"></span></label></div>
+      <div class="colheads" aria-hidden="true"><span>#</span><span data-i="name"></span><span data-i="paths"></span><span></span></div>
+      <div id="rows"></div>
+      <div class="minor"><button id="add" class="add" data-i="add" data-icon="plus"></button><button id="clear" class="plain" data-i="clear"></button></div>
+      <p class="note" id="hint" data-i="hint"></p>
+    </section>
+    <section class="result" aria-labelledby="planTitle">
+      <div class="paneHead outputHead"><h2 id="planTitle" tabindex="-1" data-i="plan"></h2><span aria-live="polite" id="summary"></span></div>
+      <div id="drawing" tabindex="0" role="region" aria-labelledby="planTitle"><div id="flow"></div></div>
+      <div id="explain"></div>
+      <div class="panelActions"><button id="report" class="primary" data-i="report" data-icon="copy"></button><button id="json" class="plain" data-i="json" data-icon="code"></button></div>
+    </section>
+  </div>
+  <footer><span data-i="boundary"></span><span data-i="privacy"></span></footer>
+</main>
+<dialog id="preview" aria-labelledby="previewTitle">
+  <div class="paneHead"><h2 id="previewTitle"></h2><button id="close" data-i="close"></button></div>
+  <textarea class="dialogText" id="output" readonly spellcheck="false" aria-labelledby="previewTitle"></textarea>
+  <div class="paneHead">
+    <div class="tools"><button class="primary" id="download" data-icon="download"></button><button id="copy" data-icon="copy" data-i="copy"></button></div>
+    <span role="status" id="status"></span>
+  </div>
+</dialog>
+<script type="module">
+// BEGIN scope-planner.mjs
+// SPDX-License-Identifier: Apache-2.0
+// Pure planning for a single workspace. Embedded verbatim in the standalone HTML.
+// Keep host imports, filesystem checks and dispatch outside this module.
+export const MAX_TASKS = 32;
+export const MAX_PATHS = 32;
+export const MAX_BYTES = 256 * 1024;
+
+export function examplePlan() {
+  return { caseSensitive: false, tasks: [
+    { name: 'API', writeScope: ['src/api/**'] },
+    { name: 'Web', writeScope: ['src/web/**'] },
+    { name: 'Types', writeScope: ['src/api/types.ts'] },
+    { name: 'Docs', writeScope: ['docs/**'] },
+  ] };
+}
+
+function invalid(code, row, line) {
+  throw Object.assign(new Error(code), { code, row, line });
+}
+
+function record(value, fields) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).every(k => fields.includes(k));
+}
+
+const hidden = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+
+function pathEntry(raw, sensitive, row, line) {
+  if (typeof raw !== 'string' || raw.length > 500 || raw !== raw.trim() || hidden.test(raw))
+    invalid('invalid_path', row, line);
+  const tree = raw.endsWith('/**');
+  const name = (tree ? raw.slice(0, -3) : raw).normalize('NFC');
+  const parts = name.split('/');
+  if (parts.length > 64 || /[\\:*?\[\]{}"<>|]/.test(name) ||
+      parts.some(s => !s || /[. ]$/.test(s) || /^(?:\.git|\.svn|\.hg)$/i.test(s) ||
+        /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(s)))
+    invalid('invalid_path', row, line);
+  return { raw, tree, key: sensitive ? name : name.toLowerCase() };
+}
+
+function overlaps(a, b) {
+  return a.key === b.key || (a.tree && b.key.startsWith(a.key + '/'))
+    || (b.tree && a.key.startsWith(b.key + '/'));
+}
+
+export function planScopes(input) {
+  if (!record(input, ['caseSensitive', 'tasks']) ||
+      (Object.hasOwn(input, 'caseSensitive') && typeof input.caseSensitive !== 'boolean'))
+    invalid('invalid_plan');
+  const { tasks, caseSensitive = false } = input;
+  if (!Array.isArray(tasks) || !tasks.length || tasks.length > MAX_TASKS) invalid('task_count');
+  const names = new Set();
+  const scopes = Array.from(tasks, (task, i) => {
+    const row = i + 1;
+    if (!record(task, ['name', 'writeScope'])) invalid('invalid_task', row);
+    const { name, writeScope } = task;
+    if (typeof name !== 'string' || !name || name.length > 64 || hidden.test(name) || name.trim() !== name)
+      invalid('invalid_name', row);
+    const key = name.normalize('NFC').toLowerCase();
+    if (names.has(key)) invalid('duplicate_name', row);
+    names.add(key);
+    // Only an explicit empty list means no writes. Missing scopes are errors.
+    if (!Array.isArray(writeScope) || writeScope.length > MAX_PATHS) invalid('invalid_scope', row);
+    const seen = new Set();
+    return Array.from(writeScope, (path, j) => {
+      const item = pathEntry(path, caseSensitive, row, j + 1);
+      const id = (item.tree ? 'tree:' : 'file:') + item.key;
+      if (seen.has(id)) invalid('duplicate_path', row, j + 1);
+      seen.add(id);
+      return item;
+    });
+  });
+  if (new TextEncoder().encode(JSON.stringify(input)).length > MAX_BYTES) invalid('plan_too_large');
+
+  const conflicts = [], batches = [], assigned = [];
+  // Earlier conflicting tasks must finish first, including transitive chains.
+  for (let i = 0; i < tasks.length; i++) {
+    let batch = 0;
+    for (let j = 0; j < i; j++) {
+      // One deterministic witness per task pair keeps the report bounded.
+      for (const left of scopes[j]) {
+        const right = scopes[i].find(path => overlaps(left, path));
+        if (!right) continue;
+        conflicts.push({ first: tasks[j].name, second: tasks[i].name,
+          firstPath: left.raw, secondPath: right.raw });
+        batch = Math.max(batch, assigned[j] + 1);
+        break;
+      }
+    }
+    assigned.push(batch);
+    (batches[batch] ??= []).push(tasks[i].name);
+  }
+  return { version: 1, advisory: true, caseSensitive, batches, conflicts };
+}
+// END scope-planner.mjs
+
+const dictionary = {
+  offline: ['离线运行','Offline'], jump: ['查看批次','View batches'],
+  title: ['写入范围规划器','Scope Planner'],
+  subtitle: ['哪些任务能同时改代码？填入计划写入的路径，查看需要交接的文件。','See which tasks can write in parallel and where to hand off a file.'],
+  import: ['导入','Import'], save: ['保存计划','Save plan'], reset: ['载入示例','Load example'],
+  tasks: ['任务清单','Tasks'], sensitive: ['区分大小写','Case sensitive'],
+  name: ['任务名','Task name'], paths: ['可写路径','Write scope'], add: ['添加任务','Add task'], clear: ['清空','Clear'],
+  hint: ['每行一个相对路径。用 src/** 表示整个目录。向上移动可让任务优先写入，点眼睛切换只读。','One relative path per line. Use src/** for a folder. Move a task up to give it priority. Use the eye for read-only tasks.'],
+  plan: ['建议批次','Suggested batches'], wave: ['第 $1 批','Batch $1'], count: ['$1 项任务 · $2 批 · $3 对冲突','$1 tasks · $2 batches · $3 conflicts'],
+  read: ['只读','Read only'], up: ['上移','Move up'], remove: ['移除','Remove'],
+  conflict: ['$1 完成后再交给 $2','$1 hands off to $2'],
+  detail: ['$1 和 $2 有重叠。','Overlap between $1 and $2.'],
+  solve: ['试试把 API 缩小到 routes.ts','Try limiting API to routes.ts'],
+  ok: ['写入范围没有重叠','No overlapping writes'],
+  together: ['可同批安排。开始前还需确认读取依赖和共享输出。','One batch is enough for writes. Check read dependencies and shared outputs before starting.'],
+  report: ['交接清单','Handoff notes'], json: ['查看结果 JSON','View result JSON'], copy: ['复制','Copy'], close: ['关闭','Close'],
+  download: ['下载 $1','Download $1'],
+  copied: ['已复制','Copied'], manual: ['已选中文本，请手动复制。','Text selected. Copy it manually.'],
+  privacy: ['仅在本页处理，刷新后恢复示例。','Local only. Reloading restores the example.'],
+  boundary: ['只比较同一工作区内声明的写入路径。每对冲突展示一处重叠。不读取仓库、不加锁、不派单。','Compares declared writes in one workspace. Shows one overlap per pair. No repository access, locking or dispatch.'],
+  invalid_plan: ['请导入含 tasks 的计划 JSON。','Import a plan JSON object with tasks.'],
+  invalid_json: ['无法读取 JSON 文件。','Unable to read a JSON file.'],
+  task_count: ['需要 1 到 32 个任务。','Use 1 to 32 tasks.'],
+  invalid_task: ['仅支持 name 和 writeScope。','Use only name and writeScope.'],
+  invalid_name: ['请输入 1 到 64 个字符的任务名，首尾不要留空格。','Enter a task name of 1–64 characters without surrounding spaces.'],
+  duplicate_name: ['任务名重复，请换一个名字。','Choose a unique task name.'],
+  invalid_scope: ['writeScope 应为最多 32 个路径组成的数组。','Use a writeScope array with at most 32 paths.'],
+  invalid_path: ['请填写有效的相对路径，如 src/index.ts 或 docs/**。只读任务请点眼睛。','Use a relative path like src/index.ts or docs/**. For read-only work, use the eye.'],
+  duplicate_path: ['同一任务中不要重复填写路径。','Remove the duplicate path in this task.'],
+  plan_too_large: ['计划文件不能超过 256 KiB。','Plans must fit in 256 KiB.'],
+  row: ['任务 $1','Task $1'], line: ['第 $1 行','Line $1'], pending: ['检查输入后重新规划','Check the inputs to see a plan'],
+  confirm: ['替换当前任务？未保存的编辑会丢失。','Replace the current tasks? Unsaved edits will be lost.'],
+  handoff: ['在上一批停写并确认交接后再开始下一批。','Confirm that the previous writers have stopped before handing off.'],
+  insensitive: ['不区分大小写','Case insensitive'], overlaps:['交接点','Handoffs'],recheck:['按清单顺序优先，示例可随时重载。','Input order sets priority. Reload the example at any time.'],
+};
+const icons = {
+  upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+  download:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',
+  plus:'M5 12h14M12 5v14', up:'M12 20V4M5 11l7-7 7 7',
+  remove:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6',
+  read:'M2 12Q12-3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  check:'M4 12l5 5L20 6', warn:'M12 3 2 20h20ZM12 9v4m0 3v.2',
+  code:'m8 6-6 6 6 6m8-12 6 6-6 6', copy:'M9 9h11v12H9zM15 6V3H4v12h2',
+  reset:'M4 5v6h6M4 11a8.5 8.5 0 1 1 2 7'
+};
+const $ = id => document.getElementById(id);
+const favicon = document.createElement('link');
+favicon.rel = 'icon';
+favicon.href = 'data:image/svg+xml,' + encodeURIComponent(document.querySelector('.brand svg').outerHTML);
+document.head.append(favicon);
+let en = location.hash === '#en' || (location.hash !== '#zh' && !navigator.language.startsWith('zh'));
+const tr = (key,...values) => dictionary[key][+en].replace(/\$(\d+)/g,(_,i)=>values[i-1]);
+const indexOfTask = i => String(i+1).padStart(2,'0');
+function make(tag,cls,text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','icon');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d',icons[name]);
+  svg.append(path);
+  return svg;
+}
+
+let data = examplePlan(), result, dirty = false;
+const drafts = new WeakMap();
+function load(plan, changed) {
+  data = plan;
+  dirty = changed;
+  $('error').hidden = true;
+  render();
+}
+function render() {
+  document.documentElement.lang = en ? 'en' : 'zh-CN';
+  document.title = 'YHWH · ' + tr('title');
+  $('language').textContent = en ? '简体中文' : 'English';
+  for (const el of document.querySelectorAll('[data-i]')) {
+    el.textContent = tr(el.dataset.i);
+    if (el.dataset.icon) el.prepend(icon(el.dataset.icon));
+  }
+  $('sensitive').checked = Boolean(data.caseSensitive);
+  $('rows').replaceChildren();
+  $('add').disabled = data.tasks.length >= MAX_TASKS;
+  data.tasks.forEach((task,i) => {
+    const row = make('div','row');
+    const label = tr('row',i+1);
+    const name = make('input'), paths = make('textarea');
+    name.value = task.name;
+    name.placeholder = tr('name');
+    name.setAttribute('aria-label',label+' · '+tr('name'));
+    name.spellcheck = false;
+    name.oninput = () => { task.name = name.value; changed(); };
+    const readOnly = !task.writeScope.length;
+    paths.rows = 1;
+    paths.spellcheck = false;
+    paths.setAttribute('aria-label',label+' · '+tr('paths'));
+    paths.setAttribute('aria-describedby','hint');
+    paths.disabled = readOnly;
+    paths.placeholder = readOnly ? tr('read') : 'src/file.ts';
+    paths.value = task.writeScope.join('\n');
+    const fit = () => {
+      paths.style.height = 'auto';
+      paths.style.height = (paths.scrollHeight+2)+'px';
+    };
+    paths.oninput = () => {
+      task.writeScope = paths.value.split('\n');
+      fit(); changed();
+    };
+    const actions = make('div','rowTools');
+    function action(id,run) {
+      const button = make('button','plain '+id);
+      button.setAttribute('aria-label',label+' · '+tr(id));
+      button.title = tr(id);
+      button.append(icon(id));
+      button.onclick = () => {
+        dirty=true;
+        run();
+      };
+      actions.append(button);
+      return button;
+    }
+    action('up',()=>{
+      data.tasks.splice(i-1,0,...data.tasks.splice(i,1));
+      render(); $('rows').children[i-1].querySelector('input').focus();
+    }).disabled = !i;
+    const eye = action('read',()=>{
+      if (readOnly) task.writeScope = drafts.get(task) || [''];
+      else { drafts.set(task,task.writeScope); task.writeScope = []; }
+      render(); $('rows').children[i].querySelector('.read').focus();
+    });
+    eye.setAttribute('aria-pressed',String(readOnly));
+    eye.classList.toggle('active',readOnly);
+    action('remove',()=>{
+      data.tasks.splice(i,1);render();
+      $('rows').children[Math.min(i,data.tasks.length-1)].querySelector('input').focus();
+    }).disabled = data.tasks.length === 1;
+    row.append(make('span','seq',indexOfTask(i)),name,paths,actions);
+    $('rows').append(row);
+    fit();
+  });
+  update();
+}
+function changed() {
+  dirty=true;
+  $('error').hidden=true;
+  update();
+}
+function problem(error) {
+  const {row,line,code}=error;
+  return [row&&tr('row',row),line&&tr('line',line),tr(Object.hasOwn(dictionary,code)?code:'invalid_json')].filter(Boolean).join(' · ');
+}
+function story(title,description,ok=false) {
+  const item=make('div','story'+(ok?' good':''));
+  const content=make('div');
+  content.append(make('strong','',title),make('p','',description));
+  item.append(icon(ok?'check':'warn'),content);
+  $('explain').append(item);
+  return content;
+}
+function update() {
+  const flow=$('flow');
+  flow.replaceChildren();
+  $('explain').replaceChildren();
+  for (const row of $('rows').children) row.classList.remove('bad');
+  let failure;
+  try { result=planScopes(data); } catch (e) { failure=e; result=null; }
+  for (const id of ['save','report','json']) $(id).disabled=!result;
+  $('drawing').hidden=!result;
+  if (!result) {
+    if (failure.row) $('rows').children[failure.row-1]?.classList.add('bad');
+    $('summary').textContent=tr('pending');
+    story(problem(failure),tr('recheck'));
+    return;
+  }
+  const {batches,conflicts}=result;
+  $('summary').textContent=en ? [data.tasks.length+' task'+(data.tasks.length===1?'':'s'),batches.length+' batch'+(batches.length===1?'':'es'),conflicts.length+' conflict'+(conflicts.length===1?'':'s')].join(' · ') : tr('count',data.tasks.length,batches.length,conflicts.length);
+  flow.classList.toggle('single',batches.length===1);
+  batches.forEach((names,i)=>{
+    const column=make('div','wave');
+    const title=make('div','waveTitle',tr('wave',i+1));
+    title.append(make('span','',names.length));
+    column.append(title);
+    for (const name of names) {
+      const j=data.tasks.findIndex(t=>t.name===name);
+      const chip=make('div','chip');
+      chip.append(make('b','',indexOfTask(j)),make('span','',name));
+      if (!data.tasks[j].writeScope.length) chip.append(icon('read'));
+      column.append(chip);
+    }
+    flow.append(column);
+  });
+  if (!conflicts.length) story(tr('ok'),tr('together'),true);
+  const example=JSON.stringify(data)===JSON.stringify(examplePlan());
+  for (const pair of conflicts) {
+    const detail=story(tr('conflict',pair.first,pair.second),tr('detail',pair.firstPath,pair.secondPath));
+    if (example) {
+      const solve=make('button','',tr('solve'));
+      solve.id='solve';
+      solve.onclick=()=>{data.tasks[0].writeScope=['src/api/routes.ts'];dirty=true;render();showPlan();};
+      detail.append(solve);
+    }
+  }
+}
+
+function formatted(value) {
+  const fence = String.fromCharCode(96).repeat(1+Math.max(0,...Array.from(value.matchAll(/\x60+/g),m=>m[0].length)));
+  return fence+' '+value+' '+fence;
+}
+function notes() {
+  const lines=['## YHWH · '+tr('report'),'',tr(data.caseSensitive?'sensitive':'insensitive'),'',tr('handoff')];
+  result.batches.forEach((names,i)=>{
+    lines.push('','### '+tr('wave',i+1),'');
+    for (const name of names) {
+      const entry=data.tasks.find(t=>t.name===name);
+      lines.push('- '+formatted(name)+' — '+(entry.writeScope.map(formatted).join(', ')||tr('read')));
+    }
+  });
+  if (result.conflicts.length) {
+    lines.push('','### '+tr('overlaps'),'');
+    for (const c of result.conflicts) lines.push('- '+tr('conflict',formatted(c.first),formatted(c.second))+' · '+formatted(c.firstPath)+' ↔ '+formatted(c.secondPath));
+  }
+  return lines.concat('',tr('boundary')).join('\n');
+}
+function openPreview(key,text) {
+  $('previewTitle').textContent=tr(key);
+  $('output').value=text;
+  $('output').scrollTop=0;
+  const notesFile=key==='report';
+  $('download').replaceChildren(icon('download'),tr('download',notesFile?'Markdown':'JSON'));
+  $('download').onclick=()=>downloadFile(notesFile?'yhwh-handoff.md':'yhwh-result.json',
+    notesFile?'text/markdown':'application/json',text);
+  $('status').textContent='';
+  $('preview').showModal();
+}
+function showPlan() {
+  $('planTitle').focus({preventScroll:true});
+  if (matchMedia('(max-width:880px)').matches) $('planTitle').scrollIntoView({block:'start'});
+}
+$('jump').onclick=showPlan;
+$('language').onclick=()=>{en=!en;location.hash=en?'en':'zh';$('error').hidden=true;render();};
+$('sensitive').onchange=e=>{data.caseSensitive=e.target.checked;changed();};
+$('reset').onclick=()=>{if(!dirty||confirm(tr('confirm')))load(examplePlan(),false);};
+$('clear').onclick=()=>{if(!dirty||confirm(tr('confirm'))){load({caseSensitive:data.caseSensitive,tasks:[{name:'',writeScope:['']}]},false);$('rows').querySelector('input').focus();}};
+$('add').onclick=()=>{
+  data.tasks.push({name:'',writeScope:['']});dirty=true;render();
+  $('rows').lastChild.querySelector('input').focus();
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if (!file) return;
+  try {
+    if (file.size>MAX_BYTES) invalid('plan_too_large');
+    const next=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+    planScopes(next);
+    if (!dirty||confirm(tr('confirm'))) load(next,false);
+  } catch (error) { $('error').textContent=problem(error);$('error').hidden=false; }
+};
+function downloadFile(name,type,text) {
+  const url=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+  const link=make('a');link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('save').onclick=()=>downloadFile('yhwh-plan.json','application/json',JSON.stringify(data));
+$('report').onclick=()=>openPreview('report',notes());
+$('json').onclick=()=>openPreview('json',JSON.stringify(result,null,2));
+$('close').onclick=()=>$('preview').close();
+$('copy').onclick=async()=>{
+  try { await navigator.clipboard.writeText($('output').value); $('status').textContent=tr('copied'); }
+  catch { $('output').focus(); $('output').select(); $('status').textContent=tr('manual'); }
+};
+render();
+</script>
+</body>
+</html>

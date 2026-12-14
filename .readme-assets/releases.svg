@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="32" viewBox="0 0 124 32" role="img" aria-label="Releases">
+<title>Releases</title>
+<path d="M4 1H119l4 4v22l-4 4H4l-3-4V5Z" fill="#faf7ef" stroke="#987843" stroke-width="1"/>
+<path d="M12 3 3 7l9 4 9-4-9-4ZM3 7v10l9 4 9-4V7m-9 4v10M8 5l9 4" transform="translate(12 7) scale(.74)" stroke="#795b2e" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="74" y="21" font-family="Baskerville,Georgia,'Songti SC',SimSun,serif" font-size="15" font-weight="600" text-anchor="middle" fill="#27241f">Releases</text>
+</svg>
